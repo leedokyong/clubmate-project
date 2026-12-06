@@ -14,14 +14,32 @@ MySQL Workbench ── schema.sql 실행 ──▶ MySQL (clubmate DB, 테이블
 | 파일 | 언제 쓰나 |
 |---|---|
 | `00_create_database_and_user.sql` | 처음 한 번. root로 접속해 `clubmate` DB와 `clubmate` 계정을 만듭니다. |
-| `schema.sql` | **테이블의 원본.** 빈 DB에 테이블 23개와 기본 행을 만듭니다. |
-| `sample_queries.sql` | 클럽별 멤버 · 남녀 수, 운동 정원, 입금 현황, 노쇼, 대관 현황 조회 예시입니다. |
+| `schema.sql` | **테이블의 원본.** 빈 DB에 테이블 23개와 기본 행을 만듭니다. (CREATE TABLE) |
+| `data_demo.sql` | 시연용 데이터 264행. 클럽 3개 · 회원 28명 · 운동 · 입금 · 출석 · 게시판 · 체육관 대관. (INSERT) |
+| `sample_queries.sql` | 클럽별 멤버 · 남녀 수, 운동 정원, 입금 현황, 노쇼, 대관 현황 조회 예시입니다. (SELECT) |
 | `export-schema.sh` | MySQL에서 테이블을 바꾼 뒤 `schema.sql`을 다시 뽑습니다. |
+
+### 전체 DB 구문 한눈에 보기
+
+| 위치 | 내용 |
+|---|---|
+| `database/00_create_database_and_user.sql` | DB · 계정 만들기 (`CREATE DATABASE`, `CREATE USER`, `GRANT`) |
+| `database/schema.sql` | 지금의 전체 테이블 구조 (`CREATE TABLE` 23개, 인덱스 · FK · CHECK 포함) |
+| `database/data_demo.sql` | 시연 데이터 (`INSERT`) |
+| `database/sample_queries.sql` | 조회 예시 (`SELECT … GROUP BY`) |
+| `src/test/resources/db/migration/V1~V9` | 테이블이 만들어진 **변경 이력** (V1 기본 테이블 → V9 게시판 권한 · 성별). 자동 테스트도 이 파일로 테이블을 만듭니다. |
+| `src/main/java/kr/clubmate/service/*.java` | 서버가 실행하는 SQL(`SELECT … FOR UPDATE` 등)은 각 서비스 클래스 안에 있습니다. |
+
+### 시연 데이터 넣는 방법 두 가지
+
+- **Workbench로 넣기**: `schema.sql` 다음에 `data_demo.sql`을 실행합니다. 서버를 켜기 전에도 데이터가 보입니다. 날짜는 파일을 만든 날 기준입니다.
+- **서버로 넣기**: 테이블만 만든 상태에서 `demo` 프로필로 서버를 켜면 같은 데이터가 **오늘 날짜 기준**으로 자동으로 들어갑니다.
+- 시연 계정 비밀번호는 모두 `Clubmate123!` 입니다. `data_demo.sql`은 이미 데이터가 있는 DB에 실행하면 id가 겹쳐 오류가 나니, 빈 테이블에서만 실행하세요.
 
 ## 처음 세팅 (팀원 컴퓨터에서도 같은 순서)
 
 1. Workbench에서 **root**로 연결 → `00_create_database_and_user.sql` 열기 → 비밀번호를 바꾸고 실행(⚡).
-2. 같은 연결에서 `schema.sql` 실행 → SCHEMAS 새로고침하면 `clubmate`에 테이블이 보입니다.
+2. 같은 연결에서 `schema.sql` 실행 → SCHEMAS 새로고침하면 `clubmate`에 테이블이 보입니다. (데이터까지 바로 보고 싶으면 이어서 `data_demo.sql` 실행)
 3. 서버 실행 (IntelliJ 실행 설정의 환경 변수, 또는 터미널):
    ```bash
    DB_USERNAME=clubmate DB_PASSWORD=정한_비밀번호 ./mvnw spring-boot:run -Dspring-boot.run.profiles=demo

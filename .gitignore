@@ -1,0 +1,51 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Local database and credentials ###
+.env
+.env.*
+!.env.example
+data/
+*.log
+.DS_Store
+
+### Gemini API key (local only) ###
+gemini.properties
+
+# API 키 등 비밀 설정 (커밋 금지) — 공유용 양식은 gemini.properties.example
+**/gemini.properties
+.env
+
+### IntelliJ 실행 설정 (개인 비밀번호가 들어 있어 올리지 않음) ###
+.run/

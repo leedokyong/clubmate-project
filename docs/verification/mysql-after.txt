@@ -1,0 +1,9 @@
+실제 MySQL 수정 후 검증 로그 발췌 (본 프로젝트, 전체 통과)
+16:43:07.362 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:mysql://127.0.0.1:13306/clubmate_race_f06898c8b70c496d9f1521b3f7db9354?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul&allowPublicKeyRetrieval=true&useSSL=false (MySQL 8.4)
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.324 s -- in kr.clubmate.EventConcurrencyTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.799 s -- in kr.clubmate.SocialConcurrencyTests
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.884 s -- in kr.clubmate.CoreConcurrencyTests
+[INFO] Tests run: 68, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  18.079 s
+[INFO] Finished at: 2026-11-16T16:43:24+09:00

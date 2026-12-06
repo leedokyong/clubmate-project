@@ -1,0 +1,10 @@
+.git
+.idea
+*.iml
+.env
+.env.*
+!.env.example
+target
+data
+work
+*.log

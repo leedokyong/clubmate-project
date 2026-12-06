@@ -1,0 +1,13 @@
+실제 MySQL 수정 전 검증 로그 발췌 (별도 scratch, 예상대로 실패)
+REPRO confirm-cancel status=CANCELLED payment=REQUESTED paidAt=2026-11-16T11:00
+REPRO last-seat confirmed=2 waitlist=0
+REPRO double-confirm result=ok notifications=2 audits=2
+REPRO expelled-join result={status=CONFIRMED} registrationRows=1
+REPRO reminder secondJob=1 notifications=2
+REPRO double-refund result=ok notifications=2 audits=2
+[ERROR] Tests run: 7, Failures: 6, Errors: 1, Skipped: 0, Time elapsed: 2.468 s <<< FAILURE! -- in kr.clubmate.EventConcurrencyTests
+[ERROR]   EventConcurrencyTests.overlappingRecurrenceJobsCreateOneSetOfOccurrences:71 » Execution org.springframework.dao.DuplicateKeyException: PreparedStatementCallback; Duplicate entry '1-2026-11-17 20:00:00' for key 'events.recurrence_id'
+[ERROR] Tests run: 7, Failures: 6, Errors: 1, Skipped: 0
+[ERROR] BUILD FAILURE
+[INFO] Total time:  4.369 s
+[INFO] Finished at: 2026-11-16T16:42:25+09:00

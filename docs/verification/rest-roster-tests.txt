@@ -1,0 +1,29 @@
+검증일: 2026-11-18 (Asia/Seoul)
+변경: 목적지 중심 이동, 휴식 명단 분리, 운동 시작 시 코트 우선 표시 유지
+
+Java 전체 H2
+  kr.clubmate.AutoPlacementConcurrencyTests: tests=6, failures=0, errors=0, skipped=0
+  kr.clubmate.ClubmateApplicationTests: tests=1, failures=0, errors=0, skipped=0
+  kr.clubmate.CoreConcurrencyTests: tests=30, failures=0, errors=0, skipped=0
+  kr.clubmate.CoreFlowTests: tests=9, failures=0, errors=0, skipped=0
+  kr.clubmate.EventConcurrencyTests: tests=35, failures=0, errors=0, skipped=0
+  kr.clubmate.EventServiceTests: tests=10, failures=0, errors=0, skipped=0
+  kr.clubmate.FinanceExportTests: tests=1, failures=0, errors=0, skipped=0
+  kr.clubmate.MatchPlannerTests: tests=9, failures=0, errors=0, skipped=0
+  kr.clubmate.MatchProfileMigrationTests: tests=1, failures=0, errors=0, skipped=0
+  kr.clubmate.MatchServiceTests: tests=14, failures=0, errors=0, skipped=0
+  kr.clubmate.NameMigrationTests: tests=2, failures=0, errors=0, skipped=0
+  kr.clubmate.NameSecurityTests: tests=1, failures=0, errors=0, skipped=0
+  kr.clubmate.NameUniquenessTests: tests=14, failures=0, errors=0, skipped=0
+  kr.clubmate.SecurityConfigTests: tests=2, failures=0, errors=0, skipped=0
+  kr.clubmate.SocialConcurrencyTests: tests=3, failures=0, errors=0, skipped=0
+TOTAL 138 PASS
+
+실제 MySQL 자동 이동 동시성
+  kr.clubmate.AutoPlacementConcurrencyTests: tests=6, failures=0, errors=0, skipped=0
+TOTAL 6 PASS
+
+화면 테스트: 기존26+신규9=35 PASS
+브라우저 확인: 배치 구분·팀·그룹 이름 입력 없음, 휴식 인원 우측 안내 아래 표시, 라운드1→2 명단 동기화
+기존 연습 운동 4라운드 배정64개 적용 전후 일치
+DB 마이그레이션 변경 없음. 테스트 MySQL은 일회용 UUID DB만 생성·제거함.

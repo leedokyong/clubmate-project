@@ -1,0 +1,15 @@
+2026-11-17 final Java test summary
+ClubmateApplicationTests: tests=1, failures=0, errors=0, skipped=0
+CoreConcurrencyTests: tests=30, failures=0, errors=0, skipped=0
+CoreFlowTests: tests=8, failures=0, errors=0, skipped=0
+EventConcurrencyTests: tests=35, failures=0, errors=0, skipped=0
+EventServiceTests: tests=10, failures=0, errors=0, skipped=0
+FinanceExportTests: tests=1, failures=0, errors=0, skipped=0
+MatchPlannerTests: tests=9, failures=0, errors=0, skipped=0
+MatchProfileMigrationTests: tests=1, failures=0, errors=0, skipped=0
+MatchServiceTests: tests=9, failures=0, errors=0, skipped=0
+SecurityConfigTests: tests=2, failures=0, errors=0, skipped=0
+SocialConcurrencyTests: tests=3, failures=0, errors=0, skipped=0
+TOTAL: 109, failures=0, errors=0, skipped=0
+Frontend: 9 passed
+MySQL HTTP: 9 passed

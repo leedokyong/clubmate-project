@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: clubmate
+  config:
+    # 프로젝트 폴더의 gemini.properties 에 API 키를 적으면 자동으로 읽습니다. (파일이 없어도 실행됨)
+    import: optional:file:./gemini.properties
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/clubmate?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul}
+    username: ${DB_USERNAME:clubmate}
+    password: ${DB_PASSWORD:}
+  # 테이블은 MySQL에서 관리합니다. 처음 한 번 MySQL Workbench에서 database/schema.sql 을 실행하세요.
+  # (서버는 테이블을 만들지 않고, MySQL에 있는 테이블에 데이터를 읽고 씁니다.)
+  sql:
+    init:
+      mode: never
+server:
+  port: ${PORT:8080}
+  servlet:
+    session:
+      timeout: 60m
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}
+  error:
+    include-message: never
+    include-stacktrace: never
+clubmate:
+  kakao-map-key: ${KAKAO_MAP_KEY:}
+  kakao-client-id: ${KAKAO_CLIENT_ID:}
+  kakao-client-secret: ${KAKAO_CLIENT_SECRET:}
+  naver-client-id: ${NAVER_CLIENT_ID:}
+  naver-client-secret: ${NAVER_CLIENT_SECRET:}
+  google-client-id: ${GOOGLE_CLIENT_ID:}
+  google-client-secret: ${GOOGLE_CLIENT_SECRET:}
+  base-url: ${BASE_URL:http://localhost:8080}
+  scheduling-enabled: ${SCHEDULING_ENABLED:true}
+  bootstrap-admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
+  bootstrap-admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+  gemini-api-key: ${GEMINI_API_KEY:}
+  gemini-model: ${GEMINI_MODEL:gemini-3.8-flash}
+logging:
+  level:
+    root: INFO
+    org.springframework.security: WARN

@@ -1,0 +1,4 @@
+# 시연용 프로필: DB 는 application.yml 의 MySQL 설정을 그대로 사용하고,
+# 처음 실행할 때 DemoData / EquipmentDemoData 가 시연 데이터를 넣습니다.
+clubmate:
+  demo: true

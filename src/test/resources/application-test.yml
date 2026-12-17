@@ -9,3 +9,8 @@ spring:
 clubmate:
   demo: false
   scheduling-enabled: false
+  # 테스트 중 올린 첨부파일과 로그는 target/ 아래에 둡니다 (mvn clean 으로 지워짐).
+  upload-dir: target/test-uploads
+logging:
+  file:
+    name: target/test-logs/clubmate.log

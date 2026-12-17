@@ -20,17 +20,17 @@ public class MySqlSchemaCheck implements ApplicationRunner {
     public MySqlSchemaCheck(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     @Override public void run(ApplicationArguments args) {
-        // 가장 최근에 추가된 컬럼(게시판 권한, 성별)까지 있는지 보면 예전 구조인지도 알 수 있습니다.
+        // 가장 최근에 추가된 컬럼(게시판 권한, 성별, 첨부파일)까지 있는지 보면 예전 구조인지도 알 수 있습니다.
         Integer found = jdbc.execute((ConnectionCallback<Integer>) connection -> {
             var meta = connection.getMetaData();
             int n = 0;
-            for (String[] column : new String[][]{{"clubs", "board_policy"}, {"app_users", "gender"}})
+            for (String[] column : new String[][]{{"clubs", "board_policy"}, {"app_users", "gender"}, {"post_attachments", "stored_name"}})
                 try (var rs = meta.getColumns(connection.getCatalog(), connection.getSchema(), column[0], column[1])) {
                     if (rs.next()) n++;
                 }
             return n;
         });
-        if (found == null || found < 2)
+        if (found == null || found < 3)
             throw new IllegalStateException("""
 
                     MySQL에 CLUBMATE 테이블이 없거나 예전 구조입니다.

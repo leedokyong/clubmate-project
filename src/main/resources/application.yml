@@ -2,8 +2,9 @@ spring:
   application:
     name: clubmate
   config:
-    # 프로젝트 폴더의 gemini.properties 에 API 키를 적으면 자동으로 읽습니다. (파일이 없어도 실행됨)
-    import: optional:file:./gemini.properties
+    # 프로젝트 폴더의 local.properties(DB 비밀번호)와 gemini.properties(API 키)를 자동으로 읽습니다.
+    # 두 파일 모두 .gitignore 에 들어 있어 GitHub에 올라가지 않고, 없어도 서버는 켜집니다.
+    import: optional:file:./local.properties,optional:file:./gemini.properties
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/clubmate?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul}
     username: ${DB_USERNAME:clubmate}
@@ -13,6 +14,11 @@ spring:
   sql:
     init:
       mode: never
+  # 게시글 첨부파일 업로드 (강의 7장). 파일 하나 5MB, 요청 하나 6MB 까지.
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 server:
   port: ${PORT:8080}
   servlet:
@@ -39,7 +45,17 @@ clubmate:
   bootstrap-admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
   gemini-api-key: ${GEMINI_API_KEY:}
   gemini-model: ${GEMINI_MODEL:gemini-3.8-flash}
+  # 첨부파일을 저장할 폴더 (프로젝트 폴더 아래 uploads/, .gitignore 처리)
+  upload-dir: ${UPLOAD_DIR:./uploads}
+# 로그 (강의 12장): 콘솔과 logs/clubmate.log 파일에 함께 남깁니다. 파일은 10MB마다 새로 만들고 7일치만 보관합니다.
 logging:
+  file:
+    name: logs/clubmate.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
   level:
     root: INFO
+    kr.clubmate: INFO
     org.springframework.security: WARN

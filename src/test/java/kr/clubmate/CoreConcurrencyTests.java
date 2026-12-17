@@ -34,7 +34,7 @@ class CoreConcurrencyTests {
             .atZone(ZoneId.of("Asia/Seoul")).toInstant(), ZoneId.of("Asia/Seoul"));
     private TestDatabases database;
     private GatedDb db;
-    private ClubController clubs;
+    private ClubService clubs;
     private ExecutorService workers;
     private long owner;
     private long first;
@@ -49,7 +49,7 @@ class CoreConcurrencyTests {
         Activity activity = new Activity(db, clock);
         DataSourceTransactionManager transactions = new DataSourceTransactionManager(database.dataSource());
         EventService events = proxy(new EventService(db, access, activity, clock), transactions, EventService.class);
-        clubs = proxy(new ClubController(db, access, activity, clock, new StandardEnvironment(), events), transactions, ClubController.class);
+        clubs = proxy(new ClubService(db, access, activity, clock, new StandardEnvironment(), events), transactions, ClubService.class);
         owner = user("owner");
         first = user("first");
         second = user("second");
@@ -170,7 +170,7 @@ class CoreConcurrencyTests {
     private <T> T proxy(T target, DataSourceTransactionManager transactions, Class<T> type) {
         ProxyFactory factory = new ProxyFactory(target);
         factory.setProxyTargetClass(true);
-        // ClubController mutation methods have package visibility, as supported by Spring's class proxies.
+        // ClubService mutation methods have package visibility, as supported by Spring's class proxies.
         factory.addAdvice(new TransactionInterceptor(transactions, new AnnotationTransactionAttributeSource(false)));
         return type.cast(factory.getProxy());
     }

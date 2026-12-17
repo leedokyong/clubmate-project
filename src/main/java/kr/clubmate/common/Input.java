@@ -18,5 +18,9 @@ public final class Input {
         try { return Long.parseLong(Objects.toString(body.get(key),"")); }
         catch(NumberFormatException e) { throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,key+" 값을 확인해 주세요."); }
     }
+    /** @Valid 로 형식 검사를 마친 DTO 값을 다듬습니다: null 은 빈 문자열, 앞뒤 공백 제거. */
+    public static String clean(String value) { return value==null?"":value.trim(); }
+    /** 값이 비어 있으면 기본값을 씁니다. */
+    public static String or(String value,String defaultValue) { return value==null||value.isBlank()?defaultValue:value; }
     public static String sport(Map<String,Object> body) { return choice(body,"sport","BADMINTON","BADMINTON","FUTSAL","TENNIS","BASKETBALL","RUNNING","VOLLEYBALL","OTHER"); }
 }

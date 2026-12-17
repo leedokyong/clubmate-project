@@ -25,7 +25,9 @@ Spring JDBC의 SQL과 `Map<String,Object>`를 사용합니다. JPA 엔티티나 
 | 구성 | 책임 |
 |---|---|
 | `SecurityConfig`, `AuthController`, `SocialUserService` | 세션 로그인, BCrypt 암호화, CSRF, 선택적 소셜 로그인·연결·해제 |
-| `ClubController` | 클럽·회원·역할·양도·게시판·신고·전체 관리자 |
+| `ClubController` → `ClubService` | 클럽·회원·역할·양도·게시판 권한 |
+| `BoardController` → `BoardService` | 게시글·댓글·첨부파일 |
+| `AdminController` → `AdminService` | 신고·전체 관리자·알림 |
 | `EventService`, `EventController` | 일정·참석·대기·취소·입금·환불·정기 일정·월별 재무 |
 | `MatchService` | 개인 기록·급수·포지션, 배정 생성·수동 수정의 권한·정원 검증 |
 | `MatchPlanner` | 급수·경기·휴식·레슨·풋살 포지션을 고려한 결정적 라운드 배정 |
@@ -133,29 +135,30 @@ stateDiagram-v2
 
 ## 주요 API
 
-`POST` 요청에는 `/api/csrf`에서 받은 토큰을 응답의 `headerName`에 맞춰 전달합니다. 로그인·로그아웃 후 토큰을 새로 읽습니다. 이메일 로그인만 폼 인코딩이며 그 외 입력은 JSON입니다. 오류는 HTTP 상태와 `{ "message": "한국어 설명" }` 형태입니다.
+`POST` · `PUT` · `DELETE` 요청에는 `/api/csrf`에서 받은 토큰을 응답의 `headerName`에 맞춰 전달합니다. 로그인·로그아웃 후 토큰을 새로 읽습니다. 이메일 로그인만 폼 인코딩이며 그 외 입력은 JSON입니다. 오류는 HTTP 상태와 `{ "message": "한국어 설명" }` 형태입니다. 조회는 GET, 생성은 POST, 수정은 PUT, 삭제·탈퇴·취소는 DELETE입니다.
 
 | 기능 | 메서드·경로 |
 |---|---|
 | 초기 상태·CSRF | `GET /api/bootstrap`, `GET /api/csrf` |
 | 가입·로그인·로그아웃 | `POST /api/auth/register`, `/api/auth/login`, `/api/auth/logout` |
-| 소셜 연결 조회·연결·해제 | `GET /api/profile/links`, `POST /api/profile/link/{provider}`, `/api/profile/unlink/{provider}` |
+| 소셜 연결 조회·연결·해제 | `GET /api/profile/links`, `POST /api/profile/links/{provider}`, `DELETE /api/profile/links/{provider}` |
 | 클럽 검색·상세·생성 | `GET /api/clubs?search=&sport=&region=`, `GET /api/clubs/{id}`, `POST /api/clubs` |
-| 클럽 가입·탈퇴 | `POST /api/clubs/{id}/join`, `/api/clubs/{id}/leave` |
-| 회원 승인·권한·방출 | `POST /api/clubs/{id}/members/{userId}` |
-| 클럽 설정·급수 | `POST /api/clubs/{id}/settings`, `/api/clubs/{id}/members/{userId}/skill` |
-| 관리자 양도 | `GET /api/clubs/{id}/transfers`, `POST /api/clubs/{id}/transfer`, `/api/clubs/{id}/transfer/{requestId}` |
+| 클럽 가입·탈퇴 | `POST /api/clubs/{id}/join`, `DELETE /api/clubs/{id}/membership` |
+| 회원 승인·권한·방출 | `PUT /api/clubs/{id}/members/{userId}` |
+| 클럽 설정·삭제·급수 | `PUT /api/clubs/{id}`, `DELETE /api/clubs/{id}`, `PUT /api/clubs/{id}/members/{userId}/skill` |
+| 관리자 양도 | `GET /api/clubs/{id}/transfers`, `POST /api/clubs/{id}/transfers`, `PUT /api/clubs/{id}/transfers/{requestId}` |
 | 운동 목록·상세·등록 | `GET /api/events?clubId=`, `GET /api/events/{id}`, `POST /api/clubs/{id}/events` |
-| 운동 변경·종료 | `POST /api/events/{id}/update`, `/api/events/{id}/close` |
-| 참석 신청·취소·이체 신고 | `POST /api/events/{id}/join`, `/api/events/{id}/cancel`, `/api/events/{id}/report-payment` |
-| 입금·환불·출석 처리 | `POST /api/events/{id}/registrations/{userId}` |
-| 정기 일정 | `GET /api/clubs/{id}/recurrences`, `POST /api/clubs/{id}/recurrences`, `/api/clubs/{id}/recurrences/{ruleId}/toggle` |
-| 자동 배정·수동 이동 | `POST /api/events/{id}/assign`, `/api/events/{id}/assignments` |
+| 운동 변경·종료 | `PUT /api/events/{id}`, `POST /api/events/{id}/close` |
+| 참석 신청·취소·이체 신고 | `POST /api/events/{id}/join`, `DELETE /api/events/{id}/join`, `POST /api/events/{id}/report-payment` |
+| 입금·환불·출석 처리 | `PUT /api/events/{id}/registrations/{userId}` |
+| 정기 일정 | `GET /api/clubs/{id}/recurrences`, `POST /api/clubs/{id}/recurrences`, `PUT /api/clubs/{id}/recurrences/{ruleId}` |
+| 자동 배정·수동 이동 | `POST /api/events/{id}/assign`, `PUT /api/events/{id}/assignments` |
 | 월별 현황·엑셀 | `GET /api/clubs/{id}/finance?month=2026-11&basis=payment`, 동일 경로의 `finance.xlsx` |
-| 개인 정보·종목 프로필 | `GET /api/profile`, `POST /api/profile`, `/api/profile/sports` |
+| 개인 정보·종목 프로필 | `GET /api/profile`, `PUT /api/profile`, `PUT /api/profile/sports` |
 | 공지·게시판·댓글 | `POST /api/clubs/{id}/posts`, `GET /api/posts/{id}`, `POST /api/posts/{id}/comments` |
-| 게시글·댓글 삭제 | `POST /api/posts/{id}/delete`, `/api/comments/{id}/delete` |
-| 알림·감사 로그 | `GET /api/notifications`, `POST /api/notifications/read`, `GET /api/clubs/{id}/audit` |
+| 게시글·댓글 삭제 | `DELETE /api/posts/{id}`, `DELETE /api/comments/{id}` |
+| 첨부파일 올리기·받기 | `POST /api/posts/{id}/attachments` (multipart `file`), `GET /api/attachments/{id}` |
+| 알림·감사 로그 | `GET /api/notifications`, `PUT /api/notifications/read`, `GET /api/clubs/{id}/audit` |
 | 신고·전체 관리자 | `POST /api/reports`, `GET /api/admin`, `POST /api/admin/action` |
 
 정기 규칙 생성 예시는 다음과 같습니다. 클럽 계좌 등록과 운영진 로그인이 선행되어야 합니다.

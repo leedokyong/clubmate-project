@@ -10,6 +10,8 @@
 
 CREATE DATABASE IF NOT EXISTS clubmate DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE clubmate;
+-- 한글이 깨지지 않도록 접속 문자셋을 utf8mb4 로 맞춥니다 (터미널 mysql 은 latin1 이 기본일 수 있음).
+SET NAMES utf8mb4;
 
 -- 테이블끼리 서로 참조(FK)하므로 만드는 동안만 FK 검사를 끕니다.
 SET FOREIGN_KEY_CHECKS = 0;
@@ -288,6 +290,23 @@ CREATE TABLE IF NOT EXISTS `notifications` (
 CREATE TABLE IF NOT EXISTS `operation_locks` (
   `lock_key` varchar(64) NOT NULL,
   PRIMARY KEY (`lock_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE IF NOT EXISTS `post_attachments` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `post_id` bigint NOT NULL,
+  `original_name` varchar(255) NOT NULL,
+  `stored_name` varchar(100) NOT NULL,
+  `content_type` varchar(100) NOT NULL,
+  `size_bytes` bigint NOT NULL,
+  `uploaded_by` bigint NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_post_attachments_stored` (`stored_name`),
+  KEY `idx_post_attachments_post` (`post_id`),
+  KEY `fk_post_attachments_user` (`uploaded_by`),
+  CONSTRAINT `fk_post_attachments_post` FOREIGN KEY (`post_id`) REFERENCES `posts` (`id`),
+  CONSTRAINT `fk_post_attachments_user` FOREIGN KEY (`uploaded_by`) REFERENCES `app_users` (`id`),
+  CONSTRAINT `ck_post_attachments_size` CHECK (((`size_bytes` > 0) and (`size_bytes` <= 5242880)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 CREATE TABLE IF NOT EXISTS `posts` (
   `id` bigint NOT NULL AUTO_INCREMENT,

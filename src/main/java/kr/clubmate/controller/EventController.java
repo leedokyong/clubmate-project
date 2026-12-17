@@ -18,16 +18,16 @@ public class EventController {
     @GetMapping("/events") public Object list(@RequestParam(required=false) Long clubId) { return events.list(clubId); }
     @GetMapping("/events/{id}") public Object detail(@PathVariable long id) { return events.detail(id); }
     @PostMapping("/clubs/{id}/events") public Object create(@PathVariable long id,@RequestBody Map<String,Object> input) { return events.create(id,input); }
-    @PostMapping("/events/{id}/update") public Object update(@PathVariable long id,@RequestBody Map<String,Object> input) { events.update(id,input);return Map.of("ok",true); }
+    @PutMapping("/events/{id}") public Object update(@PathVariable long id,@RequestBody Map<String,Object> input) { events.update(id,input);return Map.of("ok",true); }
     @PostMapping("/events/{id}/join") public Object join(@PathVariable long id,@RequestBody Map<String,Object> input) { return events.join(id,input); }
-    @PostMapping("/events/{id}/cancel") public Object cancel(@PathVariable long id) { events.cancel(id);return Map.of("ok",true); }
+    @DeleteMapping("/events/{id}/join") public Object cancel(@PathVariable long id) { events.cancel(id);return Map.of("ok",true); }
     @PostMapping("/events/{id}/report-payment") public Object report(@PathVariable long id,@RequestBody Map<String,Object> input) { events.reportPayment(id,input);return Map.of("ok",true); }
-    @PostMapping("/events/{id}/registrations/{userId}") public Object registration(@PathVariable long id,@PathVariable long userId,@RequestBody Map<String,Object> input) { events.registrationAction(id,userId,input);return Map.of("ok",true); }
+    @PutMapping("/events/{id}/registrations/{userId}") public Object registration(@PathVariable long id,@PathVariable long userId,@RequestBody Map<String,Object> input) { events.registrationAction(id,userId,input);return Map.of("ok",true); }
     @PostMapping("/events/{id}/attendance/bulk") public Object bulkAttendance(@PathVariable long id,@RequestBody Map<String,Object> input) { return events.bulkAttendance(id,input); }
     @PostMapping("/events/{id}/close") public Object close(@PathVariable long id,@RequestBody Map<String,Object> input) { events.close(id,input);return Map.of("ok",true); }
     @GetMapping("/clubs/{id}/recurrences") public Object recurrences(@PathVariable long id) { return events.recurrences(id); }
     @PostMapping("/clubs/{id}/recurrences") public Object recurrence(@PathVariable long id,@RequestBody Map<String,Object> input) { return events.createRecurrence(id,input); }
-    @PostMapping("/clubs/{id}/recurrences/{ruleId}/toggle") public Object toggle(@PathVariable long id,@PathVariable long ruleId,@RequestBody Map<String,Object> input) { events.toggleRecurrence(id,ruleId,input);return Map.of("ok",true); }
+    @PutMapping("/clubs/{id}/recurrences/{ruleId}") public Object toggle(@PathVariable long id,@PathVariable long ruleId,@RequestBody Map<String,Object> input) { events.toggleRecurrence(id,ruleId,input);return Map.of("ok",true); }
     @GetMapping("/clubs/{id}/finance") public Object finance(@PathVariable long id,@RequestParam(required=false) String month,@RequestParam(defaultValue="payment") String basis) { return events.finance(id,month==null?YearMonth.now(clock).toString():month,basis); }
     @GetMapping("/clubs/{id}/finance.xlsx") public ResponseEntity<byte[]> financeExcel(@PathVariable long id,@RequestParam(required=false) String month,@RequestParam(defaultValue="payment") String basis) {
         String selected=month==null?YearMonth.now(clock).toString():month;

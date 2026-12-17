@@ -15,17 +15,17 @@ public class MatchController {
     @GetMapping("/profile")
     public Map<String, Object> profile() { return service.profile(); }
 
-    @PostMapping("/profile")
+    @PutMapping("/profile")
     public Map<String, Object> updateProfile(@RequestBody Map<String, Object> body) {
         service.updateProfile(body); return Map.of();
     }
 
-    @PostMapping("/profile/sports")
+    @PutMapping("/profile/sports")
     public Map<String, Object> updateSport(@RequestBody Map<String, Object> body) {
         service.updateSport(body); return Map.of();
     }
 
-    @PostMapping("/clubs/{id}/members/{userId}/skill")
+    @PutMapping("/clubs/{id}/members/{userId}/skill")
     public Map<String, Object> updateGrade(@PathVariable long id, @PathVariable long userId, @RequestBody Map<String, Object> body) {
         service.updateOfficialGrade(id, userId, body); return Map.of();
     }
@@ -35,7 +35,7 @@ public class MatchController {
         return service.generate(id, body);
     }
 
-    @PostMapping("/events/{id}/assignments")
+    @PutMapping("/events/{id}/assignments")
     public Map<String, Object> adjust(@PathVariable long id, @RequestBody Map<String, Object> body) {
         service.adjust(id, body); return Map.of();
     }

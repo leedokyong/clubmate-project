@@ -23,6 +23,16 @@ public class ApiErrors {
         if(type!=null)return ResponseEntity.status(409).body(Map.of("code",Names.code(type),"message",Names.takenMessage(type)));
         return ResponseEntity.status(409).body(Map.of("message","이미 처리된 요청이거나 저장 조건에 맞지 않습니다. 화면을 새로고침해 주세요."));
     }
+    /** @Valid 검사에 걸리면 첫 번째 메시지를 400으로 돌려줍니다 (DTO 어노테이션에 적은 한국어 문장). */
+    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+    ResponseEntity<Map<String,String>> notValid(org.springframework.web.bind.MethodArgumentNotValidException e) {
+        String message=e.getBindingResult().getFieldErrors().stream().findFirst().map(org.springframework.validation.FieldError::getDefaultMessage).orElse("입력한 값을 확인해 주세요.");
+        return ResponseEntity.badRequest().body(Map.of("message",message));
+    }
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    ResponseEntity<Map<String,String>> tooLarge(Exception e) { return ResponseEntity.status(413).body(Map.of("message","첨부파일은 5MB 이하만 올릴 수 있습니다.")); }
+    @ExceptionHandler({org.springframework.web.multipart.MultipartException.class,org.springframework.web.multipart.support.MissingServletRequestPartException.class,org.springframework.web.bind.MissingServletRequestParameterException.class})
+    ResponseEntity<Map<String,String>> missingFile(Exception e) { return ResponseEntity.badRequest().body(Map.of("message","첨부할 파일을 선택해 주세요.")); }
     @ExceptionHandler({IllegalArgumentException.class,org.springframework.http.converter.HttpMessageNotReadableException.class})
     ResponseEntity<Map<String,String>> invalid(Exception e) { return ResponseEntity.badRequest().body(Map.of("message","입력한 값과 날짜 형식을 확인해 주세요.")); }
 }

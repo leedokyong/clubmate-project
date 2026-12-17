@@ -36,7 +36,7 @@ function app(options={}){
     S.profile=${JSON.stringify(fixtures.profile)};
     globalThis.captured=null;
     modal=(title,html,state={})=>{S.modal=state;captured={title,html,state};};
-    globalThis.u={S,compositionHtml,clubBoard,canWritePost,clubCard,adviceHtml,manwon,gymsPageHtml,gymManageHtml,gymDetailHtml,rentalTable,rentalTotalText,adminGymOperatorsSection,presentCount,courtPresent,startExerciseHtml,nextUpPanel,courtPage,courtPick,courtDrop,courtEntryHtml,sportsForm,syncSportFields,sportProfilePayload,sportProfileCard,historySportDetail,clubMembers,autoAssignmentForm,allocationDescription,profilePage,eventPage,showAuth,joinClub,reportForm,reasonForm,attendanceForm,clubForm,clubOverview,eventForm,recurrenceForm,selectPlace,chrome,bellIcon,notificationPage,dashboard,checkAvailability,ensureAvailability,resetAvailability,availabilityField,eventSectionOrder,startEventOrderTimer,stopEventOrderTimer,updateEventSectionOrder,route,bindView,assignmentView,restAssignmentsPanel,assignmentForm,syncAssignmentPosition,manualAssignmentPayload,roundSport,allocationTitle,attendanceCandidates,attendanceSelectedIds,bulkAttendanceForm,staffRegistrationTable,eventSpaces,eventSpacesPanel,spaceSettingsPayload,canDeleteClub,clubSettings,externalUrl,equipmentPage,equipmentPageHtml,equipmentConversationHtml,productForm,adminProductsSection,reportReviewHtml,adminPage};
+    globalThis.u={S,attachmentsHtml,fileSize,fileField,compositionHtml,clubBoard,canWritePost,clubCard,adviceHtml,manwon,gymsPageHtml,gymManageHtml,gymDetailHtml,rentalTable,rentalTotalText,adminGymOperatorsSection,presentCount,courtPresent,startExerciseHtml,nextUpPanel,courtPage,courtPick,courtDrop,courtEntryHtml,sportsForm,syncSportFields,sportProfilePayload,sportProfileCard,historySportDetail,clubMembers,autoAssignmentForm,allocationDescription,profilePage,eventPage,showAuth,joinClub,reportForm,reasonForm,attendanceForm,clubForm,clubOverview,eventForm,recurrenceForm,selectPlace,chrome,bellIcon,notificationPage,dashboard,checkAvailability,ensureAvailability,resetAvailability,availabilityField,eventSectionOrder,startEventOrderTimer,stopEventOrderTimer,updateEventSectionOrder,route,bindView,assignmentView,restAssignmentsPanel,assignmentForm,syncAssignmentPosition,manualAssignmentPayload,roundSport,allocationTitle,attendanceCandidates,attendanceSelectedIds,bulkAttendanceForm,staffRegistrationTable,eventSpaces,eventSpacesPanel,spaceSettingsPayload,canDeleteClub,clubSettings,externalUrl,equipmentPage,equipmentPageHtml,equipmentConversationHtml,productForm,adminProductsSection,reportReviewHtml,adminPage};
     globalThis.calls=[];
     api=async(path,body)=>{calls.push({path,body});if(path==='/api/profile')return S.profile;if(path==='/api/profile/links')return [];if(path.startsWith('/api/events/'))return S.event;return {};};
     refreshed=async()=>{};
@@ -176,7 +176,7 @@ function availabilityForm(kind='edit-profile',values={name:'테스트 닉네임'
   }
   return {f,controls,messages,attrs};
 }
-function setApi(context,fn){context.apiStub=fn;vm.runInContext('api=(path,body)=>apiStub(path,body);',context);}
+function setApi(context,fn){context.apiStub=fn;vm.runInContext('api=(path,body,options)=>apiStub(path,body,options);',context);}
 
 test('registration, profile and club forms expose the correct availability controls and edit exclusions',async()=>{
   const {context,u,listeners}=app();u.showAuth(true);let html=context.captured.html;assert.equal((html.match(/data-action="check-availability"/g)||[]).length,2);assert.match(html,/data-availability="email"/);assert.match(html,/data-availability="nickname"/);assert.match(html,/>닉네임<\/label>/);assert.doesNotMatch(html,/>이름<\/label>/);
@@ -485,10 +485,10 @@ test('gemini advice renders as short item lines with 만원 prices, total and an
 });
 
 test('only a sole active owner sees club deletion and the confirmation posts the exact club name',async()=>{
-  const h=app(),{u,context}=h;setApi(context,async(path,body)=>{context.calls.push({path,body});return path.endsWith('/transfers')||path.endsWith('/audit')?[]:{ok:true};});
+  const h=app(),{u,context}=h;setApi(context,async(path,body,options)=>{context.calls.push(options?.method?{path,body,method:options.method}:{path,body});return path.endsWith('/transfers')||path.endsWith('/audit')?[]:{ok:true};});
   u.S.club={club:{id:8,name:'마지막 <클럽>'},owner:true,staff:true,stats:{members:1},can_delete:true};assert.equal(u.canDeleteClub(),true);let page=await u.clubSettings();assert.match(page,/data-action="delete-club"/);assert.doesNotMatch(page,/data-action="leave-club"/);
   await clickAction(h,{action:'delete-club'});assert.deepEqual(plain(context.captured.state),{clubId:8,clubName:'마지막 <클럽>'});assert.match(context.captured.html,/마지막 &lt;클럽&gt;/);
-  vm.runInContext('bootstrap=async()=>{};',context);const f=manualMoveForm('');f.dataset.form='delete-club';f.controls={reason:{name:'reason',value:'운영 종료'}};await submitForm(h,f);assert.deepEqual(plain(context.calls.at(-1)),{path:'/api/clubs/8/delete',body:{confirm_name:'마지막 <클럽>',reason:'운영 종료'}});
+  vm.runInContext('bootstrap=async()=>{};',context);const f=manualMoveForm('');f.dataset.form='delete-club';f.controls={reason:{name:'reason',value:'운영 종료'}};await submitForm(h,f);assert.deepEqual(plain(context.calls.at(-1)),{path:'/api/clubs/8',body:{confirm_name:'마지막 <클럽>',reason:'운영 종료'},method:'DELETE'});
   u.S.club={club:{id:8,name:'여러 회원'},owner:true,staff:true,stats:{members:2},can_delete:false};assert.equal(u.canDeleteClub(),false);page=await u.clubSettings();assert.doesNotMatch(page,/data-action="delete-club"/);assert.match(page,/관리자를 양도/);u.S.club.owner=false;assert.equal(u.canDeleteClub(),false);
 });
 
@@ -598,4 +598,25 @@ test('club board is managed by staff: members cannot write unless staff opens it
   u.S.club=detail(false,'STAFF');let html=u.clubBoard();assert.doesNotMatch(html,/data-action="create-post"/);assert.match(html,/운영진이 관리해요/);
   u.S.club=detail(false,'MEMBERS');html=u.clubBoard();assert.match(html,/data-action="create-post"/);assert.doesNotMatch(html,/data-action="board-policy"/);
   u.S.club=detail(true,'STAFF');html=u.clubBoard();assert.match(html,/data-action="create-post"/);assert.match(html,/data-action="board-policy" data-policy="MEMBERS"/);
+});
+
+test('post attachments render escaped download links and the post form uploads the chosen file after saving',async()=>{
+  const h=app(),{u,context}=h;
+  const html=u.attachmentsHtml([{id:4,original_name:'<대진표>.pdf',size_bytes:2048},{id:5,original_name:'사진.png',size_bytes:3*1048576}]);
+  assert.match(html,/href="\/api\/attachments\/4" download/);assert.match(html,/&lt;대진표&gt;\.pdf/);assert.doesNotMatch(html,/<대진표>/);
+  assert.match(html,/2KB/);assert.match(html,/3\.0MB/);assert.equal(u.attachmentsHtml([]),'');
+  assert.match(u.fileField(),/type="file"/);assert.match(u.fileField(),/accept="[^"]*\.pdf/);
+  const calls=[];setApi(context,async(path,body,options)=>{calls.push({path,body,method:options?.method||'POST'});return {id:31};});
+  vm.runInContext('upload=async(path,file)=>{apiStub.uploads.push({path,name:file.name});return {id:1};};refreshed=async message=>{apiStub.toasts.push(message);};',context);
+  context.apiStub.uploads=[];context.apiStub.toasts=[];
+  u.S.club={club:{id:8},staff:true};
+  const f=manualMoveForm('');f.dataset.form='create-post';const file={name:'대진표.pdf',size:1200};
+  f.controls={type:{name:'type',value:'GENERAL'},title:{name:'title',value:'정기전'},body:{name:'body',value:'결과'},file:{name:'file',value:file}};
+  const base=f.querySelector;f.querySelector=selector=>selector==='input[type=file]'?{files:[file]}:base(selector);
+  await submitForm(h,f);
+  assert.deepEqual(plain(calls),[{path:'/api/clubs/8/posts',body:{type:'GENERAL',title:'정기전',body:'결과'},method:'POST'}]);
+  assert.deepEqual(plain(context.apiStub.uploads),[{path:'/api/posts/31/attachments',name:'대진표.pdf'}]);
+  assert.deepEqual(plain(context.apiStub.toasts),['이야기와 첨부파일을 등록했습니다.']);
+  // 5MB 를 넘으면 글도 올리지 않고 바로 안내
+  calls.length=0;file.size=5*1024*1024+1;await submitForm(h,f);assert.equal(calls.length,0);assert.match(f.error.textContent,/5MB/);
 });

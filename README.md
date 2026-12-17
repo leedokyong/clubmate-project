@@ -14,14 +14,19 @@ brew services start mysql
 mysql -uroot -e "CREATE DATABASE clubmate CHARACTER SET utf8mb4; CREATE USER 'clubmate'@'localhost' IDENTIFIED BY '여기에_비밀번호'; GRANT ALL PRIVILEGES ON clubmate.* TO 'clubmate'@'localhost';"
 ```
 
-1. IntelliJ에서 이 폴더 또는 `pom.xml`을 엽니다. Maven 프로젝트로 불러오고 Project SDK와 Maven 실행 JDK를 **21**로 지정합니다.
-2. 실행 구성 **Clubmate (demo)** 를 선택합니다. (`demo` 프로필과 `DB_USERNAME`, `DB_PASSWORD` 환경 변수가 들어 있습니다. 위 SQL과 다른 암호를 썼다면 여기서 바꿉니다.)
-3. 애플리케이션을 실행하고 [http://localhost:8080](http://localhost:8080)에 접속합니다.
+1. MySQL Workbench에서 `database/schema.sql`을 실행해 테이블을 만듭니다. ([database/README.md](database/README.md))
+2. `local.properties.example`을 `local.properties`로 복사하고 `DB_PASSWORD=` 뒤에 위에서 정한 비밀번호를 적습니다. 이 파일은 `.gitignore`에 들어 있어 GitHub에 올라가지 않습니다.
+   ```bash
+   cp local.properties.example local.properties
+   ```
+3. IntelliJ에서 이 폴더 또는 `pom.xml`을 엽니다. Maven 프로젝트로 불러오고 Project SDK와 Maven 실행 JDK를 **21**로 지정합니다.
+4. 오른쪽 위 실행 구성에서 **Clubmate (demo)** 를 선택합니다. 이 구성은 저장소의 `.run/` 폴더에 들어 있어 자동으로 보입니다. (`demo` 프로필만 켜고, 비밀번호는 `local.properties`에서 읽습니다.)
+5. 실행하고 [http://localhost:8080](http://localhost:8080)에 접속합니다.
 
-터미널에서는 프로젝트 폴더에서 실행합니다.
+터미널에서는 프로젝트 폴더에서 실행합니다. (`local.properties`가 있으면 비밀번호를 따로 적지 않아도 됩니다.)
 
 ```bash
-DB_USERNAME=clubmate DB_PASSWORD=여기에_비밀번호 ./mvnw spring-boot:run -Dspring-boot.run.profiles=demo
+./mvnw spring-boot:run -Dspring-boot.run.profiles=demo
 ```
 
 Windows에서는 `./mvnw` 대신 `mvnw.cmd`를 사용합니다. 첫 실행에는 Maven과 의존성을 내려받을 수 있는 인터넷 연결이 필요합니다.
@@ -41,7 +46,7 @@ Windows에서는 `./mvnw` 대신 `mvnw.cmd`를 사용합니다. 첫 실행에는
 2. 프로젝트 폴더의 `gemini.properties` 파일을 열고 `GEMINI_API_KEY=` 뒤에 키를 붙여 넣습니다.
 3. 서버를 다시 실행합니다.
 
-이 파일은 `.gitignore`에 들어 있어 커밋되지 않습니다. 키가 없거나 틀리면 앱은 AI 없이 DB 조건만으로 추천합니다. 이때 콘솔에 `Gemini 호출 실패: HTTP 400` 같은 경고가 찍히니, 그 숫자를 보고 원인을 확인하세요. 모델은 `GEMINI_MODEL`(기본 `gemini-3.8-flash`)로 바꿀 수 있습니다.
+이 파일은 `.gitignore`에 들어 있어 커밋되지 않습니다. 키가 없으면 장비 추천 창은 "Gemini API 키가 연결되지 않아 추천할 수 없어요"라고 안내하고(장비 목록의 종목·예산 조건 검색은 그대로 동작), 신고 검토는 규칙 기반 분류로 동작합니다. 키가 틀리면 콘솔에 `Gemini 호출 실패: HTTP 400` 같은 경고가 찍히니, 그 숫자를 보고 원인을 확인하세요. 모델은 `GEMINI_MODEL`(기본 `gemini-3.8-flash`)로 바꿀 수 있습니다.
 
 `demo` 프로필은 기본 설정과 같은 MySQL `clubmate` DB를 사용합니다. 테이블은 MySQL Workbench에서 `database/schema.sql`로 먼저 만들어 두고, 테이블이 비어 있으면 클럽 3개, 상대 날짜의 운동 일정, 회원, 입금·대기·게시판·알림 예시가 자동으로 생성됩니다. 기존 데이터가 있으면 다시 채우지 않습니다. 초기 상태로 돌리려면 서버를 종료한 뒤 `mysql -uroot -e "DROP DATABASE clubmate; CREATE DATABASE clubmate CHARACTER SET utf8mb4;"` 로 DB를 다시 만든 뒤 `database/schema.sql`을 다시 실행하고 서버를 켜세요. 시연 계좌는 입금 대상이 아닙니다. 기본 MySQL 실행에는 시연 계정이나 시연 데이터가 생성되지 않습니다.
 
@@ -64,7 +69,7 @@ docker compose ps
 
 ### 애플리케이션 실행 구성
 
-IntelliJ의 `ClubmateApplication` 실행 구성에서 Active profiles를 비우고 Environment variables를 설정합니다.
+IntelliJ의 `ClubmateApplication` 실행 구성에서 Active profiles를 비우고 Environment variables를 설정합니다. DB 계정과 비밀번호는 환경 변수 대신 프로젝트 폴더의 `local.properties`에 적어도 됩니다 (`local.properties.example` 참고).
 
 | 환경변수 | 설정 |
 |---|---|
@@ -90,10 +95,30 @@ IntelliJ의 `ClubmateApplication` 실행 구성에서 Active profiles를 비우�
 - 주간 정기 일정 생성, 회원별 참가비·레슨비 스냅샷과 입금 기한
 - 회원의 `이체했어요` → 운영진의 실제 통장 확인 → `입금 확인` → 회원 알림
 - 전액 환불 대기·완료 기록, 입금 확인월·환불 완료월 또는 운동 개최월로 조회하는 월별 현황, 실제 `.xlsx` 내보내기
-- 클럽 공지·게시글·댓글, 신고와 전체 관리자의 게시글·댓글 삭제 및 클럽·회원 제재
+- 클럽 공지·게시글·댓글, **게시글 첨부파일 업로드·다운로드**(이미지·PDF·문서·zip, 5MB, 글 하나에 3개, 클럽 멤버만 내려받기), 신고와 전체 관리자의 게시글·댓글 삭제 및 클럽·회원 제재
 - 배드민턴·테니스 개인/클럽 급수 A~E, 풋살 주·보조 포지션 GK/FW/MF/DF, 그 외 종목은 종목만 등록, 클럽 소속 이력·출석 기록
 - 급수 균형/유사 급수 방식의 라운드 배정, 배드민턴 코트·레슨·휴식 및 풋살 양 팀·골키퍼 선호 반영, 수동 배정 수정
 - 지역·종목·키워드 클럽 검색, 키 설정 시 카카오 지도·장소 검색 결과의 주소·좌표 자동 입력, 카카오·네이버 OAuth 로그인과 계정 연결·해제
+
+### REST API 규칙
+
+조회는 `GET`, 새로 만들기는 `POST`, 고치기는 `PUT`, 지우기·탈퇴·취소는 `DELETE`를 씁니다.
+
+| 동작 | 주소 |
+|---|---|
+| 클럽 정보 수정 / 클럽 삭제 | `PUT /api/clubs/{id}` / `DELETE /api/clubs/{id}` |
+| 클럽 탈퇴 | `DELETE /api/clubs/{id}/membership` |
+| 회원 승인·권한 변경 | `PUT /api/clubs/{id}/members/{userId}` |
+| 운동 수정 / 내 참석 취소 | `PUT /api/events/{id}` / `DELETE /api/events/{id}/join` |
+| 게시글·댓글 삭제 | `DELETE /api/posts/{id}`, `DELETE /api/comments/{id}` |
+| 첨부파일 올리기 / 받기 | `POST /api/posts/{id}/attachments` (multipart) / `GET /api/attachments/{id}` |
+| 대관 신청 취소 | `DELETE /api/gym-rentals/{id}` |
+| 프로필 수정 / 소셜 연결 해제 | `PUT /api/profile` / `DELETE /api/profile/links/{provider}` |
+
+### 입력 검사 · 로그
+
+- 회원가입·클럽 만들기·게시글·댓글·신고는 요청을 DTO(`dto/` 폴더의 record)로 받고 `@Valid`로 검사합니다. 정해진 값만 받는 검사는 직접 만든 `@OneOf` 어노테이션(`common/OneOf`, `OneOfValidator`)을 씁니다. 검사에 걸리면 어노테이션에 적은 한국어 문장이 400 응답으로 갑니다.
+- 모든 `/api` 요청은 `config/RequestLogInterceptor`가 `PUT /api/clubs/3 → 200 (12ms) user=…` 형식으로 기록합니다. 로그는 콘솔과 `logs/clubmate.log`에 남고(10MB마다 새 파일, 7일 보관), 요청 본문(비밀번호 등)은 기록하지 않습니다.
 
 전체 관리자 권한은 클럽 운영진 권한과 분리되어 있습니다. 전체 관리자라도 해당 클럽 운영진이 아니면 클럽별 입금 내역과 엑셀을 열 수 없습니다. 일반회원에게 다른 회원의 입금자명·납부 내역은 전달하지 않습니다.
 
@@ -187,19 +212,22 @@ docker build -t clubmate:local .
 
 ```text
 src/main/java/kr/clubmate/
-  controller/              URL · JSON 입출력 (ClubController, EventController …)
-  service/                 업무 규칙 · 트랜잭션 · 잠금 · 권한(Access) · 알림(Activity)
-  domain/                  DB 없는 규칙과 값 (Actor, MatchPlanner, EventSpaces)
+  controller/              URL · JSON 입출력만 (ClubController, BoardController, AdminController, EventController …)
+  service/                 업무 규칙 · SQL · 트랜잭션 · 잠금 (ClubService, BoardService, AdminService, AccountService, EventService …)
+  dto/                     요청 DTO + @Valid 검사 (RegisterRequest, ClubRequest, PostRequest, CommentRequest, ReportRequest)
+  domain/                  DB 없는 규칙과 값 (Actor, Attachment, MatchPlanner, EventSpaces)
   repository/              MySQL 접근 (Db, JdbcTemplate)
-  config/                  보안 · 로그인 설정 (SecurityConfig, AdminBootstrap)
-  common/                  입력 검증 · 이름 규칙 · 오류 응답 (Input, Names, ApiErrors)
+  config/                  보안 · 로그 인터셉터 · 시작 점검 (SecurityConfig, RequestLogInterceptor, WebConfig, MySqlSchemaCheck)
+  common/                  입력 검증 · 이름 규칙 · 오류 응답 (Input, OneOf, Names, ApiErrors)
   ai/                      Gemini 호출 (GeminiGateway, AiRequestBudget)
   demo/                    demo 프로필 시연 데이터
 src/main/resources/static/  한국어 반응형 웹 화면
 database/                  MySQL 테이블의 원본 (schema.sql, 계정 만들기, 조회 예시) — Workbench에서 실행
-src/test/resources/db/      테스트용 H2 DB를 만드는 V1~V9 스크립트 (서비스 실행에는 안 씀)
+src/test/resources/db/      테스트용 H2 DB를 만드는 V1~V10 스크립트 (서비스 실행에는 안 씀)
 src/test/                  H2 기반 핵심 동작 테스트
 docs/ARCHITECTURE.md        권한·상태·주요 API·ER 구조
+.run/                      IntelliJ 실행 구성 Clubmate (demo) — 비밀번호 없음
+local.properties.example   DB 비밀번호 양식 (복사해서 local.properties 로, 깃에 안 올라감)
 .env.example               환경변수 예시
 compose.yaml               로컬 MySQL 8.4
 Dockerfile                 선택적 앱 이미지 빌드
@@ -254,7 +282,7 @@ MYSQL_CONCURRENCY_TEST=true MYSQL_TEST_PORT=13306 MYSQL_TEST_USERNAME=root ./mvn
 - **일괄 출석**: 체크박스 선택 출석에 더해 `대상 N명 모두 출석` 버튼으로, 입금 확인이 끝났거나 무료인 참석 확정·출석 미확인 회원을 한 번에 출석 처리합니다. 실행 전 확인 창이 뜹니다.
 - **탈퇴 시 클럽 삭제**: 클럽에 관리자 혼자 남으면 클럽 설정의 버튼이 `클럽 탈퇴 (클럽 삭제)`로 바뀌고, 탈퇴하면 클럽이 함께 삭제(폐쇄)됩니다. 미확인 입금·환불이 있으면 먼저 정리해야 하고, 지난 운동·입금 기록은 남습니다.
 - **흑백 화면**: 화면 색상은 흰색·검은색과 회색 단계만 사용합니다. 카카오·네이버 로그인 버튼은 각 서비스의 디자인 가이드에 따라 원래 색을 유지합니다.
-- **신고 검토 보조·장비 추천**: `GEMINI_API_KEY`를 설정하면 Gemini가 신고를 광고·욕설·사기 의심·기타로 분류하고 한 줄 요약을 남깁니다. 자동 삭제는 없고, 조치는 전체 관리자가 직접 결정합니다. 장비 추천의 가격·재고·제휴 링크는 DB 상품에서만 가져오며, LLM은 설명과 선택 이유만 작성합니다. 키가 없으면 규칙 기반 분류와 조건 검색으로 동작합니다.
+- **신고 검토 보조·장비 추천**: `GEMINI_API_KEY`를 설정하면 Gemini가 신고를 광고·욕설·사기 의심·기타로 분류하고 한 줄 요약을 남깁니다. 자동 삭제는 없고, 조치는 전체 관리자가 직접 결정합니다. 장비 추천은 Gemini가 예산·수준에 맞는 품목과 대략적인 가격대를 제안하고, 등록 상품·제휴 링크는 섞지 않습니다. 키가 없으면 신고 검토는 규칙 기반 분류로 동작하고, 장비 추천은 "추천할 수 없어요" 안내를 보여 줍니다(장비 목록의 조건 검색은 키 없이 동작).
 
 ## 코트 화면 (`#/events/{id}/court`)
 

@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Clubmate (demo)" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="kr.clubmate.ClubmateApplication" />
+    <module name="clubmate" />
+    <option name="VM_PARAMETERS" value="-Dspring.profiles.active=demo" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <!-- DB 비밀번호는 여기 적지 않습니다. 프로젝트 폴더의 local.properties(깃에 안 올라감)에서 읽습니다. -->
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

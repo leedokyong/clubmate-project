@@ -1,0 +1,6 @@
+# 이 파일을 local.properties 로 복사하고 MySQL clubmate 계정의 비밀번호를 적으세요.
+#   cp local.properties.example local.properties
+# local.properties 는 .gitignore 에 들어 있어 GitHub에 올라가지 않습니다.
+# 서버(IntelliJ 실행 구성 "Clubmate (demo)" 포함)가 켜질 때 자동으로 읽습니다.
+DB_USERNAME=clubmate
+DB_PASSWORD=여기에_비밀번호

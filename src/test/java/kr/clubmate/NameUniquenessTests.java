@@ -44,9 +44,9 @@ class NameUniquenessTests {
         Access access = new Access(db);
         Activity activity = new Activity(db, clock);
         DataSourceTransactionManager tx = new DataSourceTransactionManager(database.dataSource());
-        AuthController auth = proxy(new AuthController(db, new BCryptPasswordEncoder(4), clock, access, registration -> null), tx, AuthController.class);
+        AuthController auth = new AuthController(proxy(new AccountService(db, new BCryptPasswordEncoder(4), clock, access), tx, AccountService.class), access, clock, registration -> null);
         EventService events = proxy(new EventService(db, access, activity, clock), tx, EventService.class);
-        ClubController clubs = proxy(new ClubController(db, access, activity, clock, new StandardEnvironment(), events), tx, ClubController.class);
+        ClubController clubs = new ClubController(proxy(new ClubService(db, access, activity, clock, new StandardEnvironment(), events), tx, ClubService.class));
         MatchService profiles = proxy(new MatchService(db, access, activity), tx, MatchService.class);
         mvc = MockMvcBuilders.standaloneSetup(auth, clubs, new MatchController(profiles), new AvailabilityController(db, access))
                 .setControllerAdvice(new ApiErrors()).build();
@@ -97,13 +97,13 @@ class NameUniquenessTests {
     void ownNicknameMayBeRetainedWhileAnotherUsersExclusionIsForbidden() throws Exception {
         mvc.perform(get("/api/availability").param("type", "nickname").param("value", " member a ").param("excludeId", String.valueOf(owner)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.available").value(true));
-        mvc.perform(post("/api/profile").contentType("application/json")
+        mvc.perform(put("/api/profile").contentType("application/json")
                         .content(json(Map.of("name", "Member A", "region", "서울", "bio", "소개 수정"))))
                 .andExpect(status().isOk());
         assertEquals("소개 수정", db.one("select bio from app_users where id=?", owner).get("bio"));
         mvc.perform(get("/api/availability").param("type", "nickname").param("value", "Member B").param("excludeId", String.valueOf(other)))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/profile").contentType("application/json")
+        mvc.perform(put("/api/profile").contentType("application/json")
                         .content(json(Map.of("name", " member b ", "region", "서울", "bio", "변경 시도"))))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NICKNAME_TAKEN"));
         assertEquals("Member A", db.one("select name from app_users where id=?", owner).get("name"));
@@ -116,12 +116,12 @@ class NameUniquenessTests {
     void onlyClubOwnerMayExcludeItsCurrentNameAndKeepItOnSettingsSave() throws Exception {
         mvc.perform(get("/api/availability").param("type", "club").param("value", "racket club").param("excludeId", String.valueOf(club)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.available").value(true));
-        mvc.perform(post("/api/clubs/" + club + "/settings").contentType("application/json").content(json(clubBody("Racket Club"))))
+        mvc.perform(put("/api/clubs/" + club).contentType("application/json").content(json(clubBody("Racket Club"))))
                 .andExpect(status().isOk());
         login(other);
         mvc.perform(get("/api/availability").param("type", "club").param("value", "Racket Club").param("excludeId", String.valueOf(club)))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/clubs/" + club + "/settings").contentType("application/json").content(json(clubBody("Renamed Club"))))
+        mvc.perform(put("/api/clubs/" + club).contentType("application/json").content(json(clubBody("Renamed Club"))))
                 .andExpect(status().isForbidden());
         assertEquals("Racket Club", db.one("select name from clubs where id=?", club).get("name"));
     }
@@ -129,7 +129,7 @@ class NameUniquenessTests {
     @Test
     void anotherExistingClubNameCannotBeUsedBySettingsAndEmailExclusionsAreRejected() throws Exception {
         db.insert("insert into clubs(name,sport,region) values('Another Club','TENNIS','서울')");
-        mvc.perform(post("/api/clubs/" + club + "/settings").contentType("application/json").content(json(clubBody("  ANOTHER CLUB  "))))
+        mvc.perform(put("/api/clubs/" + club).contentType("application/json").content(json(clubBody("  ANOTHER CLUB  "))))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CLUB_NAME_TAKEN"));
         mvc.perform(get("/api/availability").param("type", "email").param("value", "member-a@test.local").param("excludeId", String.valueOf(owner)))
                 .andExpect(status().isBadRequest());

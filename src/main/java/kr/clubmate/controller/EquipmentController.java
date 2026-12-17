@@ -17,5 +17,5 @@ public class EquipmentController {
     @PostMapping("/equipment/recommend") public Map<String,Object> recommend(@RequestBody Map<String,Object> body,HttpServletRequest request) { budget.check(request.getRemoteAddr());return service.recommend(body); }
     @GetMapping("/admin/products") public Map<String,Object> products() { return service.adminProducts(); }
     @PostMapping("/admin/products") public Map<String,Object> create(@RequestBody Map<String,Object> body) { return service.save(null,body); }
-    @PostMapping("/admin/products/{id}") public Map<String,Object> update(@PathVariable long id,@RequestBody Map<String,Object> body) { return service.save(id,body); }
+    @PutMapping("/admin/products/{id}") public Map<String,Object> update(@PathVariable long id,@RequestBody Map<String,Object> body) { return service.save(id,body); }
 }

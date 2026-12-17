@@ -36,8 +36,8 @@ class CoreFlowTests {
     }
     @Test void csrfAndClubRoleBoundariesAreEnforced() throws Exception {
         mvc.perform(post("/api/clubs/"+club+"/join").with(user("member@test.local")).contentType("application/json").content("{}")) .andExpect(status().isForbidden());
-        mvc.perform(post("/api/clubs/"+club+"/members/"+member).with(user("staff@test.local")).with(csrf()).contentType("application/json").content("{\"action\":\"PROMOTE\"}")) .andExpect(status().isForbidden());
-        mvc.perform(post("/api/clubs/"+club+"/members/"+owner).with(user("staff@test.local")).with(csrf()).contentType("application/json").content("{\"action\":\"EXPEL\",\"reason\":\"cannot expel owner\"}")) .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/clubs/"+club+"/members/"+member).with(user("staff@test.local")).with(csrf()).contentType("application/json").content("{\"action\":\"PROMOTE\"}")) .andExpect(status().isForbidden());
+        mvc.perform(put("/api/clubs/"+club+"/members/"+owner).with(user("staff@test.local")).with(csrf()).contentType("application/json").content("{\"action\":\"EXPEL\",\"reason\":\"cannot expel owner\"}")) .andExpect(status().isBadRequest());
     }
     @Test void publicAndMemberReadsDoNotLeakBankOrApplications() throws Exception {
         String anonymous=mvc.perform(get("/api/clubs/"+club)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -50,11 +50,11 @@ class CoreFlowTests {
         assertFalse(hidden.contains("private-address"));assertFalse(hidden.contains("private-description"));
     }
     @Test void transferRequiresRecipientAcceptanceAndKeepsExactlyOneOwner() throws Exception {
-        mvc.perform(post("/api/clubs/"+club+"/transfer").with(user("owner@test.local")).with(csrf()).contentType("application/json").content("{\"userId\":"+member+"}")) .andExpect(status().isOk());
+        mvc.perform(post("/api/clubs/"+club+"/transfers").with(user("owner@test.local")).with(csrf()).contentType("application/json").content("{\"userId\":"+member+"}")) .andExpect(status().isOk());
         long request=Db.id(db.one("SELECT id FROM transfer_requests WHERE club_id=?",club),"id");
         assertEquals("OWNER",db.one("SELECT role FROM memberships WHERE club_id=? AND user_id=?",club,owner).get("role"));
-        mvc.perform(post("/api/clubs/"+club+"/transfer/"+request).with(user("staff@test.local")).with(csrf()).contentType("application/json").content("{\"accept\":true}")) .andExpect(status().isForbidden());
-        mvc.perform(post("/api/clubs/"+club+"/transfer/"+request).with(user("member@test.local")).with(csrf()).contentType("application/json").content("{\"accept\":true}")) .andExpect(status().isOk());
+        mvc.perform(put("/api/clubs/"+club+"/transfers/"+request).with(user("staff@test.local")).with(csrf()).contentType("application/json").content("{\"accept\":true}")) .andExpect(status().isForbidden());
+        mvc.perform(put("/api/clubs/"+club+"/transfers/"+request).with(user("member@test.local")).with(csrf()).contentType("application/json").content("{\"accept\":true}")) .andExpect(status().isOk());
         assertEquals(1,Db.id(db.one("SELECT COUNT(*) AS n FROM memberships WHERE club_id=? AND role='OWNER'",club),"n"));
         assertEquals("OWNER",db.one("SELECT role FROM memberships WHERE club_id=? AND user_id=?",club,member).get("role"));
         assertEquals("MEMBER",db.one("SELECT role FROM memberships WHERE club_id=? AND user_id=?",club,owner).get("role"));
@@ -64,7 +64,7 @@ class CoreFlowTests {
         long event=db.insert("INSERT INTO events(club_id,title,sport,location,starts_at,ends_at,capacity,fee,cancel_until,promotion_until,payment_due) VALUES(?,'운동','BADMINTON','체육관',?,?,1,8000,?,?,?)",club,start,start.plusHours(2),start.minusHours(12),start.minusHours(3),start.minusHours(3));
         db.insert("INSERT INTO registrations(event_id,user_id,status,payment_status,amount) VALUES(?,?,'CONFIRMED','REQUESTED',8000)",event,member);
         db.insert("INSERT INTO registrations(event_id,user_id,status,payment_status,amount) VALUES(?,?,'WAITLIST','UNPAID',8000)",event,waiting);
-        mvc.perform(post("/api/clubs/"+club+"/members/"+member).with(user("owner@test.local")).with(csrf()).contentType("application/json").content("{\"action\":\"EXPEL\",\"reason\":\"운영 규칙 위반 기록\"}")) .andExpect(status().isOk());
+        mvc.perform(put("/api/clubs/"+club+"/members/"+member).with(user("owner@test.local")).with(csrf()).contentType("application/json").content("{\"action\":\"EXPEL\",\"reason\":\"운영 규칙 위반 기록\"}")) .andExpect(status().isOk());
         assertEquals("REQUESTED",db.one("SELECT payment_status FROM registrations WHERE event_id=? AND user_id=?",event,member).get("payment_status"));
         assertEquals("CONFIRMED",db.one("SELECT status FROM registrations WHERE event_id=? AND user_id=?",event,waiting).get("status"));
         assertEquals("EXPELLED",db.one("SELECT end_reason FROM membership_periods WHERE club_id=? AND user_id=?",club,member).get("end_reason"));
@@ -86,15 +86,15 @@ class CoreFlowTests {
     @Test void socialUnlinkProtectsLastLoginMethodAndOnlyTouchesCurrentUser() throws Exception {
         db.update("UPDATE app_users SET email='member@social.clubmate.local' WHERE id=?",member);
         db.insert("INSERT INTO social_accounts(user_id,provider,subject) VALUES(?,'kakao','test-subject')",member);
-        mvc.perform(post("/api/profile/unlink/kakao").with(user("member@social.clubmate.local")).with(csrf()).contentType("application/json").content("{}")) .andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/profile/links/kakao").with(user("member@social.clubmate.local")).with(csrf()).contentType("application/json").content("{}")) .andExpect(status().isBadRequest());
         assertEquals(1,Db.id(db.one("SELECT COUNT(*) AS n FROM social_accounts WHERE user_id=?",member),"n"));
         db.insert("INSERT INTO social_accounts(user_id,provider,subject) VALUES(?,'naver','second-subject')",member);
-        mvc.perform(post("/api/profile/unlink/kakao").with(user("member@social.clubmate.local")).with(csrf()).contentType("application/json").content("{}")) .andExpect(status().isOk());
+        mvc.perform(delete("/api/profile/links/kakao").with(user("member@social.clubmate.local")).with(csrf()).contentType("application/json").content("{}")) .andExpect(status().isOk());
         assertEquals("naver",db.one("SELECT provider FROM social_accounts WHERE user_id=?",member).get("provider"));
     }
     @Test void profileEditsAcceptTheSameLengthsAsRegistrationAndTheDatabase() throws Exception {
         String name="가".repeat(60),region="서".repeat(100),bio="소".repeat(1000);
-        mvc.perform(post("/api/profile").with(user("member@test.local")).with(csrf()).contentType("application/json")
+        mvc.perform(put("/api/profile").with(user("member@test.local")).with(csrf()).contentType("application/json")
             .content("{\"name\":\""+name+"\",\"region\":\""+region+"\",\"bio\":\""+bio+"\"}")) .andExpect(status().isOk());
         var saved=db.one("SELECT name,region,bio FROM app_users WHERE id=?",member);
         assertEquals(name,saved.get("name"));assertEquals(region,saved.get("region"));assertEquals(bio,saved.get("bio"));
@@ -105,7 +105,7 @@ class CoreFlowTests {
         long id=Db.id(db.one("SELECT id FROM clubs WHERE name='주소 입력 클럽'"),"id");
         mvc.perform(get("/api/clubs/"+id)).andExpect(jsonPath("$.club.address").value("서울시 테스트로 10, 2층"));
         String changed="{\"name\":\"주소 입력 클럽\",\"venue\":\"새 테니스장\",\"address\":\"서울시 다른길 20\",\"description\":\"테니스 모임\"}";
-        mvc.perform(post("/api/clubs/"+id+"/settings").with(user("owner@test.local")).with(csrf()).contentType("application/json").content(changed)).andExpect(status().isOk());
+        mvc.perform(put("/api/clubs/"+id).with(user("owner@test.local")).with(csrf()).contentType("application/json").content(changed)).andExpect(status().isOk());
         var saved=db.one("SELECT address,venue,latitude,longitude FROM clubs WHERE id=?",id);
         assertEquals("서울시 다른길 20",saved.get("address"));assertEquals("새 테니스장",saved.get("venue"));
         assertNull(saved.get("latitude"));assertNull(saved.get("longitude"));
@@ -125,9 +125,9 @@ class CoreFlowTests {
     }
     @Test void ownerMustTransferWhenOtherActiveMembersRemainAndCannotUseLeaveToBypassClosure() throws Exception {
         String body="{\"confirm_name\":\"테스트클럽\"}";
-        mvc.perform(post("/api/clubs/"+club+"/delete").with(user("member@test.local")).with(csrf()).contentType("application/json").content(body)).andExpect(status().isForbidden());
-        mvc.perform(post("/api/clubs/"+club+"/delete").with(user("owner@test.local")).with(csrf()).contentType("application/json").content(body)).andExpect(status().isBadRequest());
-        mvc.perform(post("/api/clubs/"+club+"/leave").with(user("owner@test.local")).with(csrf()).contentType("application/json").content("{}")).andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/clubs/"+club).with(user("member@test.local")).with(csrf()).contentType("application/json").content(body)).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/clubs/"+club).with(user("owner@test.local")).with(csrf()).contentType("application/json").content(body)).andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/clubs/"+club+"/membership").with(user("owner@test.local")).with(csrf()).contentType("application/json").content("{}")).andExpect(status().isBadRequest());
         assertEquals("ACTIVE",db.one("SELECT status FROM clubs WHERE id=?",club).get("status"));assertEquals("OWNER",db.one("SELECT role FROM memberships WHERE club_id=? AND user_id=?",club,owner).get("role"));
     }
     @Test void soleOwnerClosureCancelsFutureSchedulesAndRetainsHistoricalRecords() throws Exception {
@@ -143,8 +143,8 @@ class CoreFlowTests {
         long rule=db.insert("INSERT INTO recurrence_rules(club_id,title,sport,location,day_of_week,start_time,duration_minutes,capacity) VALUES(?,'정기 운동','BADMINTON','체육관',2,'20:00:00',120,20)",club);
         long postId=db.insert("INSERT INTO posts(club_id,user_id,title,body) VALUES(?,?,'보존 게시글','과거 기록')",club,owner);
         mvc.perform(get("/api/clubs/"+club).with(user("owner@test.local"))).andExpect(jsonPath("$.can_delete").value(true));
-        mvc.perform(post("/api/clubs/"+club+"/delete").with(user("owner@test.local")).with(csrf()).contentType("application/json").content("{\"confirm_name\":\"다른 이름\"}")).andExpect(status().isBadRequest());
-        mvc.perform(post("/api/clubs/"+club+"/delete").with(user("owner@test.local")).with(csrf()).contentType("application/json").content("{\"confirm_name\":\"테스트클럽\",\"reason\":\"단독 운영 종료\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.cancelled_events").value(1)).andExpect(jsonPath("$.pending_rejected").value(1));
+        mvc.perform(delete("/api/clubs/"+club).with(user("owner@test.local")).with(csrf()).contentType("application/json").content("{\"confirm_name\":\"다른 이름\"}")).andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/clubs/"+club).with(user("owner@test.local")).with(csrf()).contentType("application/json").content("{\"confirm_name\":\"테스트클럽\",\"reason\":\"단독 운영 종료\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.cancelled_events").value(1)).andExpect(jsonPath("$.pending_rejected").value(1));
         assertEquals("CLOSED",db.one("SELECT status FROM clubs WHERE id=?",club).get("status"));
         assertEquals("LEFT",db.one("SELECT status FROM memberships WHERE club_id=? AND user_id=?",club,owner).get("status"));
         assertEquals("REJECTED",db.one("SELECT status FROM memberships WHERE club_id=? AND user_id=?",club,waiting).get("status"));
@@ -157,7 +157,7 @@ class CoreFlowTests {
         assertEquals("CLOSED",db.one("SELECT end_reason FROM membership_periods WHERE club_id=? AND user_id=?",club,owner).get("end_reason"));
         mvc.perform(get("/api/clubs").param("search","테스트클럽")).andExpect(jsonPath("$.length()").value(0));
         mvc.perform(post("/api/clubs/"+club+"/join").with(user("member@test.local")).with(csrf()).contentType("application/json").content("{}")).andExpect(status().isBadRequest());
-        mvc.perform(post("/api/clubs/"+club+"/delete").with(user("owner@test.local")).with(csrf()).contentType("application/json").content("{\"confirm_name\":\"테스트클럽\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.already_closed").value(true));
+        mvc.perform(delete("/api/clubs/"+club).with(user("owner@test.local")).with(csrf()).contentType("application/json").content("{\"confirm_name\":\"테스트클럽\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.already_closed").value(true));
         assertEquals(1,Db.id(db.one("SELECT COUNT(*) n FROM audit_logs WHERE club_id=? AND action='CLUB_CLOSED'",club),"n"));
         db.update("UPDATE app_users SET platform_admin=TRUE WHERE id=?",staff);
         mvc.perform(post("/api/admin/action").with(user("staff@test.local")).with(csrf()).contentType("application/json").content("{\"type\":\"CLUB\",\"id\":"+club+",\"action\":\"RESTORE\",\"reason\":\"폐쇄 클럽 복원 검사\"}")).andExpect(status().isBadRequest());
@@ -169,11 +169,11 @@ class CoreFlowTests {
         String body="{\"confirm_name\":\"테스트클럽\"}";
         for(String payment:List.of("REQUESTED","RECHECK","REFUND_DUE","CONFIRMED")){
             db.update("UPDATE registrations SET payment_status=? WHERE event_id=?",payment,event);
-            mvc.perform(post("/api/clubs/"+club+"/delete").with(user("owner@test.local")).with(csrf()).contentType("application/json").content(body)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("미확인 입금·환불 내역을 먼저 정리한 뒤 클럽을 삭제해 주세요."));
+            mvc.perform(delete("/api/clubs/"+club).with(user("owner@test.local")).with(csrf()).contentType("application/json").content(body)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("미확인 입금·환불 내역을 먼저 정리한 뒤 클럽을 삭제해 주세요."));
             assertEquals("ACTIVE",db.one("SELECT status FROM clubs WHERE id=?",club).get("status"));assertEquals("OPEN",db.one("SELECT status FROM events WHERE id=?",event).get("status"));
         }
         db.update("UPDATE registrations SET payment_status='REFUNDED',status='CANCELLED' WHERE event_id=?",event);
-        mvc.perform(post("/api/clubs/"+club+"/delete").with(user("owner@test.local")).with(csrf()).contentType("application/json").content(body)).andExpect(status().isOk());
+        mvc.perform(delete("/api/clubs/"+club).with(user("owner@test.local")).with(csrf()).contentType("application/json").content(body)).andExpect(status().isOk());
         assertEquals("REFUNDED",db.one("SELECT payment_status FROM registrations WHERE event_id=?",event).get("payment_status"));
     }
     private void makeSoleOwner(){
@@ -193,9 +193,9 @@ class CoreFlowTests {
         mvc.perform(post("/api/clubs/"+club+"/posts").with(user("member@test.local")).with(csrf()).contentType("application/json").content(general)).andExpect(status().isForbidden());
         mvc.perform(post("/api/clubs/"+club+"/posts").with(user("staff@test.local")).with(csrf()).contentType("application/json").content(general)).andExpect(status().isOk());
         // 일반 회원은 권한을 바꿀 수 없음
-        mvc.perform(post("/api/clubs/"+club+"/board-policy").with(user("member@test.local")).with(csrf()).contentType("application/json").content("{\"board_policy\":\"MEMBERS\"}")).andExpect(status().isForbidden());
-        mvc.perform(post("/api/clubs/"+club+"/board-policy").with(user("staff@test.local")).with(csrf()).contentType("application/json").content("{\"board_policy\":\"ANYONE\"}")).andExpect(status().isBadRequest());
-        mvc.perform(post("/api/clubs/"+club+"/board-policy").with(user("staff@test.local")).with(csrf()).contentType("application/json").content("{\"board_policy\":\"MEMBERS\"}")).andExpect(status().isOk());
+        mvc.perform(put("/api/clubs/"+club+"/board-policy").with(user("member@test.local")).with(csrf()).contentType("application/json").content("{\"board_policy\":\"MEMBERS\"}")).andExpect(status().isForbidden());
+        mvc.perform(put("/api/clubs/"+club+"/board-policy").with(user("staff@test.local")).with(csrf()).contentType("application/json").content("{\"board_policy\":\"ANYONE\"}")).andExpect(status().isBadRequest());
+        mvc.perform(put("/api/clubs/"+club+"/board-policy").with(user("staff@test.local")).with(csrf()).contentType("application/json").content("{\"board_policy\":\"MEMBERS\"}")).andExpect(status().isOk());
         mvc.perform(post("/api/clubs/"+club+"/posts").with(user("member@test.local")).with(csrf()).contentType("application/json").content(general)).andExpect(status().isOk());
         // 열어 둬도 공지는 운영진만
         mvc.perform(post("/api/clubs/"+club+"/posts").with(user("member@test.local")).with(csrf()).contentType("application/json").content("{\"type\":\"NOTICE\",\"title\":\"공지\",\"body\":\"내용\"}")).andExpect(status().isForbidden());
@@ -216,9 +216,9 @@ class CoreFlowTests {
         mvc.perform(post("/api/auth/register").with(csrf()).contentType("application/json").content("{\"name\":\"성별테스트\",\"email\":\"gender@test.local\",\"password\":\"password-1234\",\"gender\":\"FEMALE\"}")).andExpect(status().isOk());
         assertEquals("FEMALE",db.one("SELECT gender FROM app_users WHERE email='gender@test.local'").get("gender"));
         mvc.perform(post("/api/auth/register").with(csrf()).contentType("application/json").content("{\"name\":\"성별오류\",\"email\":\"bad-gender@test.local\",\"password\":\"password-1234\",\"gender\":\"X\"}")).andExpect(status().isBadRequest());
-        mvc.perform(post("/api/profile").with(user("member@test.local")).with(csrf()).contentType("application/json").content("{\"name\":\"member\",\"region\":\"\",\"bio\":\"\",\"gender\":\"MALE\"}")).andExpect(status().isOk());
+        mvc.perform(put("/api/profile").with(user("member@test.local")).with(csrf()).contentType("application/json").content("{\"name\":\"member\",\"region\":\"\",\"bio\":\"\",\"gender\":\"MALE\"}")).andExpect(status().isOk());
         assertEquals("MALE",db.one("SELECT gender FROM app_users WHERE id=?",member).get("gender"));
-        mvc.perform(post("/api/profile").with(user("member@test.local")).with(csrf()).contentType("application/json").content("{\"name\":\"member\",\"region\":\"\",\"bio\":\"\"}")).andExpect(status().isOk());
+        mvc.perform(put("/api/profile").with(user("member@test.local")).with(csrf()).contentType("application/json").content("{\"name\":\"member\",\"region\":\"\",\"bio\":\"\"}")).andExpect(status().isOk());
         assertEquals("MALE",db.one("SELECT gender FROM app_users WHERE id=?",member).get("gender"));
     }
 }

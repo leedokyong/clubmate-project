@@ -117,3 +117,8 @@ button.court-chip:hover{background:#eee}
 .ratio-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}
 .ratio-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .board-policy{margin-bottom:12px}
+/* 게시글 첨부파일 */
+.attachments{display:flex;flex-direction:column;gap:6px;margin:0 0 18px;padding:12px 14px;background:#f6f6f6;border:1px solid var(--line);border-radius:10px;font-size:12px}
+.attachments strong{font-size:11px;color:#6d6d6d}
+.attachment{display:flex;gap:8px;align-items:center;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
+.attachment .muted{font-size:10px;text-decoration:none}

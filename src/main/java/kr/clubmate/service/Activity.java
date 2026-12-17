@@ -17,6 +17,12 @@ public class Activity {
         for(var m:db.all("SELECT user_id FROM memberships WHERE club_id=? AND status='ACTIVE' AND role IN ('OWNER','STAFF')",clubId))
             notify(Db.id(m,"user_id"),type,title,body,link);
     }
+    public java.util.List<java.util.Map<String,Object>> list(long userId) {
+        return db.all("SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 200",userId);
+    }
+    public void markAllRead(long userId) {
+        db.update("UPDATE notifications SET is_read=TRUE WHERE user_id=? AND is_read=FALSE",userId);
+    }
     public void audit(long clubId,Actor actor,String action,String target,String details) {
         db.insert("INSERT INTO audit_logs(club_id,actor_id,action,target,details,created_at) VALUES(?,?,?,?,?,?)",clubId==0?null:clubId,actor.id(),action,target,details,LocalDateTime.now(clock));
     }

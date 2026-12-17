@@ -16,6 +16,7 @@ import java.util.*;
 /** Registration capacity and all finance mutations are serialized on the event row. */
 @Service
 public class EventService {
+    private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(EventService.class);
     private final Db db;
     private final Access access;
     private final Activity activity;
@@ -184,6 +185,7 @@ public class EventService {
         if(previous==null) db.insert("INSERT INTO registrations(event_id,user_id,status,payment_status,amount,due_at,attendance,lesson,created_at) VALUES(?,?,?,?,?,?,?,?,?)",eventId,actor.id(),status,"UNPAID",amount,due,"UNCHECKED",lesson,now());
         else db.update("UPDATE registrations SET status=?,payment_status='UNPAID',amount=?,due_at=?,payer_name=NULL,reported_amount=NULL,paid_at=NULL,checked_by=NULL,attendance='UNCHECKED',attendance_note='',lesson=?,reminded_at=NULL,created_at=? WHERE id=?",status,amount,due,lesson,now(),id(previous,"id"));
         activity.notify(actor.id(),"ATTENDANCE","CONFIRMED".equals(status)?"운동 참석이 확정되었습니다":"대기자로 등록되었습니다",str(event,"title")+("CONFIRMED".equals(status)?" · 입금 안내를 확인해 주세요.":" · 자동 확정 마감 전 빈자리가 생기면 대기 신청 순서대로 참석이 확정됩니다."),link(eventId));
+        log.info("운동 참석 신청: event={} user={} 결과={}",eventId,actor.id(),status);
         return Map.of("status",status);
     }
     @Transactional(isolation=Isolation.READ_COMMITTED)
@@ -195,7 +197,8 @@ public class EventService {
         require(time(event,"starts_at").isAfter(now()),"이미 시작한 운동입니다.");
         require("WAITLIST".equals(str(registration,"status")) || !now().isAfter(time(event,"cancel_until")),"참석 취소 마감이 지났습니다. 운영진에게 문의해 주세요.");
         cancelRegistration(event,registration,"회원이 참석 취소");
-        activity.audit(id(event,"club_id"),actor,"REGISTRATION_CANCEL",Long.toString(id(registration,"id")),"회원 참석 취소");promote(eventId);
+        activity.audit(id(event,"club_id"),actor,"REGISTRATION_CANCEL",Long.toString(id(registration,"id")),"회원 참석 취소");
+        log.info("운동 참석 취소: event={} user={}",eventId,actor.id());promote(eventId);
     }
     private void cancelRegistration(Map<String,Object> event,Map<String,Object> registration,String reason) {
         long eventId=id(event,"id");String status=str(registration,"payment_status");String next="CONFIRMED".equals(status)&&money(registration.get("amount"),"참가비").signum()>0?"REFUND_DUE":status;
@@ -213,7 +216,7 @@ public class EventService {
         int count=((Number)db.one("SELECT COUNT(*) total FROM registrations WHERE event_id=? AND status='CONFIRMED'",eventId).get("total")).intValue();
         int slots=((Number)event.get("capacity")).intValue()-count;if(slots<=0)return;
         List<Map<String,Object>> waiting=db.all("SELECT r.* FROM registrations r JOIN memberships m ON m.user_id=r.user_id AND m.club_id=? JOIN app_users u ON u.id=r.user_id WHERE r.event_id=? AND r.status='WAITLIST' AND m.status='ACTIVE' AND u.enabled=TRUE ORDER BY r.created_at,r.id",id(event,"club_id"),eventId);
-        for(var row:waiting){if(slots--<=0)break;db.update("UPDATE registrations SET status='CONFIRMED',due_at=?,reminded_at=NULL WHERE id=?",paymentDue(event,true),id(row,"id"));activity.notify(id(row,"user_id"),"WAITLIST_PROMOTED","대기에서 참석 확정으로 변경되었습니다",str(event,"title")+" · 새 입금 기한을 확인해 주세요.",link(eventId));}
+        for(var row:waiting){if(slots--<=0)break;log.info("대기자 승급: event={} user={}",eventId,id(row,"user_id"));db.update("UPDATE registrations SET status='CONFIRMED',due_at=?,reminded_at=NULL WHERE id=?",paymentDue(event,true),id(row,"id"));activity.notify(id(row,"user_id"),"WAITLIST_PROMOTED","대기에서 참석 확정으로 변경되었습니다",str(event,"title")+" · 새 입금 기한을 확인해 주세요.",link(eventId));}
     }
     @Transactional(isolation=Isolation.READ_COMMITTED)
     public void reportPayment(long eventId,Map<String,Object> input) {
@@ -305,6 +308,7 @@ public class EventService {
         }
         int skipped=selected.size()-changed;
         if(changed>0)activity.audit(clubId,actor,"ATTENDANCE_BULK","event:"+eventId,Names.truncate("출석 "+changed+"명 / 제외 "+skipped+"명 / 대상 "+changedUsers+" / "+note,2000));
+        log.info("출석 일괄 처리: event={} 출석={}명 건너뜀={}명",eventId,changed,skipped);
         return Map.of("updated",changed,"changed",changed,"skipped",skipped,"attendance","PRESENT");
     }
 

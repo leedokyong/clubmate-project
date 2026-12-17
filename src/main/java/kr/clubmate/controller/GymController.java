@@ -16,14 +16,14 @@ public class GymController {
     // 회원: 대관 신청 · 내 신청 · 취소
     @PostMapping("/gyms/{id}/rentals") Map<String,Object> rent(@PathVariable long id,@RequestBody Map<String,Object> body){return gyms.requestRental(id,body);}
     @GetMapping("/gym-rentals/mine") List<Map<String,Object>> mine(){return gyms.myRentals();}
-    @PostMapping("/gym-rentals/{id}/cancel") Map<String,Object> cancel(@PathVariable long id){return gyms.cancel(id);}
+    @DeleteMapping("/gym-rentals/{id}") Map<String,Object> cancel(@PathVariable long id){return gyms.cancel(id);}
     // 체육관 운영자: 사업자 신청 → (승인 후) 체육관 · 대여료 등록, 대관 승인/거절
     @GetMapping("/gym-operator") Map<String,Object> operator(){return gyms.operatorHome();}
     @PostMapping("/gym-operator/apply") Map<String,Object> apply(@RequestBody Map<String,Object> body){return gyms.apply(body);}
     @PostMapping("/gym-operator/gyms") Map<String,Object> create(@RequestBody Map<String,Object> body){return gyms.saveGym(null,body);}
-    @PostMapping("/gym-operator/gyms/{id}") Map<String,Object> update(@PathVariable long id,@RequestBody Map<String,Object> body){return gyms.saveGym(id,body);}
-    @PostMapping("/gym-operator/rentals/{id}") Map<String,Object> decide(@PathVariable long id,@RequestBody Map<String,Object> body){return gyms.decide(id,body);}
+    @PutMapping("/gym-operator/gyms/{id}") Map<String,Object> update(@PathVariable long id,@RequestBody Map<String,Object> body){return gyms.saveGym(id,body);}
+    @PutMapping("/gym-operator/rentals/{id}") Map<String,Object> decide(@PathVariable long id,@RequestBody Map<String,Object> body){return gyms.decide(id,body);}
     // 전체 관리자: 운영자 승인 · 반려 · 정지
     @GetMapping("/admin/gym-operators") List<Map<String,Object>> applications(){return gyms.applications();}
-    @PostMapping("/admin/gym-operators/{id}") Map<String,Object> review(@PathVariable long id,@RequestBody Map<String,Object> body){return gyms.review(id,body);}
+    @PutMapping("/admin/gym-operators/{id}") Map<String,Object> review(@PathVariable long id,@RequestBody Map<String,Object> body){return gyms.review(id,body);}
 }

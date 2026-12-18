@@ -12,6 +12,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
 
+
+// 코트자동 배정 급수
 @Service
 public class MatchService {
     /** Rest-area labels. "다음 투입" is an ordered queue of who goes in next; both are REST rows. */

@@ -13,7 +13,7 @@ import java.time.*;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 
-/** Registration capacity and all finance mutations are serialized on the event row. */
+// 운동일정의 모든것
 @Service
 public class EventService {
     private static final org.slf4j.Logger log=org.slf4j.LoggerFactory.getLogger(EventService.class);

@@ -192,6 +192,23 @@ CREATE TABLE IF NOT EXISTS `gym_operators` (
   CONSTRAINT `gym_operators_ibfk_2` FOREIGN KEY (`reviewed_by`) REFERENCES `app_users` (`id`),
   CONSTRAINT `gym_operators_chk_1` CHECK ((`status` in (_utf8mb4'PENDING',_utf8mb4'APPROVED',_utf8mb4'REJECTED',_utf8mb4'SUSPENDED')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+CREATE TABLE IF NOT EXISTS `gym_operator_documents` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `operator_id` bigint NOT NULL,
+  `original_name` varchar(255) NOT NULL,
+  `stored_name` varchar(100) NOT NULL,
+  `content_type` varchar(100) NOT NULL,
+  `size_bytes` bigint NOT NULL,
+  `uploaded_by` bigint NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_gym_operator_documents_operator` (`operator_id`),
+  UNIQUE KEY `uk_gym_operator_documents_stored` (`stored_name`),
+  KEY `fk_gym_operator_documents_user` (`uploaded_by`),
+  CONSTRAINT `fk_gym_operator_documents_operator` FOREIGN KEY (`operator_id`) REFERENCES `gym_operators` (`id`),
+  CONSTRAINT `fk_gym_operator_documents_user` FOREIGN KEY (`uploaded_by`) REFERENCES `app_users` (`id`),
+  CONSTRAINT `ck_gym_operator_documents_size` CHECK (((`size_bytes` > 0) and (`size_bytes` <= 5242880)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 CREATE TABLE IF NOT EXISTS `gym_rentals` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `gym_id` bigint NOT NULL,

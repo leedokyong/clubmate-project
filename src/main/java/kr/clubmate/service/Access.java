@@ -9,7 +9,7 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import java.util.Map;
-
+// 로그인사용자 회원인가 운영진인가 관리자인가 조건이 틀리면 400 에러 처리
 @Component
 public class Access {
     private final Db db;

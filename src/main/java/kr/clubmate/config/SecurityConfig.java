@@ -69,7 +69,13 @@ public class SecurityConfig {
         http.logout(l->l.logoutUrl("/api/auth/logout").invalidateHttpSession(true).deleteCookies("JSESSIONID")
             .logoutSuccessHandler((req,res,auth)->json(res,200,"{\"ok\":true}")));
         http.oauth2Login(o->o.loginPage("/").userInfoEndpoint(u->u.userService(social))
-            .defaultSuccessUrl("/#/",true).failureUrl("/?loginError=true"));
+            .defaultSuccessUrl("/#/",true)
+            // 실패 이유(카카오·네이버·구글이 돌려준 오류 코드)를 로그에 남긴 뒤 화면으로 돌려보냅니다. 토큰·비밀값은 기록하지 않습니다.
+            .failureHandler((req,res,ex)->{
+                String code=ex instanceof org.springframework.security.oauth2.core.OAuth2AuthenticationException oa?oa.getError().getErrorCode():ex.getClass().getSimpleName();
+                org.slf4j.LoggerFactory.getLogger(SecurityConfig.class).warn("소셜 로그인 실패: uri={} code={} message={}",req.getRequestURI(),code,ex.getMessage());
+                res.sendRedirect("/?loginError=true");
+            }));
         http.exceptionHandling(e->e.authenticationEntryPoint((req,res,ex)->json(res,401,"{\"message\":\"로그인이 필요합니다.\"}"))
             .accessDeniedHandler((req,res,ex)->json(res,403,"{\"message\":\"권한이 없거나 요청이 만료되었습니다. 새로고침 후 다시 시도해 주세요.\"}")));
         return http.build();

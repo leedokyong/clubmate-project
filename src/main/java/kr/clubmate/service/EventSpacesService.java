@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
 
+
+// 코트이름 정원 설정
 @Service
 public class EventSpacesService {
     private final Db db; private final Access access; private final Activity activity;

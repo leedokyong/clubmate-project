@@ -7,6 +7,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
+
+//운동 장비 추천
 @RestController
 @RequestMapping("/api")
 public class EquipmentController {

@@ -4,7 +4,7 @@ import kr.clubmate.service.*;
 
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
-
+// 운동 코트
 @RestController
 @RequestMapping("/api/events/{id}/spaces")
 public class EventSpacesController {

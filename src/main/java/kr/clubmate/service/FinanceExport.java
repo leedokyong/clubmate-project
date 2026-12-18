@@ -6,8 +6,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.zip.*;
-
-/** Minimal Office Open XML workbook; all user input is inline text, never formulas. */
+// 정산 엑셀 파일 만들기
 @Component
 public class FinanceExport {
     private static final Map<String,String> PAYMENTS=Map.of("UNPAID","미입금","REQUESTED","이체 확인 요청","CONFIRMED","입금 확인","RECHECK","재확인 필요","REFUND_DUE","환불 대기","REFUNDED","환불 완료");

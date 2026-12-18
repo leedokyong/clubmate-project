@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.time.*;
-
+// 카카오 네이버 루글 로그인 소셜정보로 회원을 찾거나 처음이면 생성
 @Service
 public class SocialUserService implements OAuth2UserService<OAuth2UserRequest,OAuth2User> {
     private final Db db; private final PasswordEncoder passwords; private final Clock clock;

@@ -31,9 +31,11 @@ class GymRentalTests {
     Map<String,Object> gym(long fee){return new HashMap<>(Map.of("name","테스트 체육관","region","서울 마포구","address","서울 마포구 테스트로 1","phone","02-123-4567","sports",List.of("BADMINTON"),"courts",4,"hourly_fee",fee,"open_hour",6,"close_hour",23));}
     long approvedGym(long fee){
         login(operatorUser);gyms.apply(application());
-        login(admin);long op=Db.id(db.one("SELECT id FROM gym_operators WHERE user_id=?",operatorUser),"id");gyms.review(op,Map.of("decision","APPROVE","reason",""));
+        login(admin);long op=Db.id(db.one("SELECT id FROM gym_operators WHERE user_id=?",operatorUser),"id");license(op);gyms.review(op,Map.of("decision","APPROVE","reason",""));
         login(operatorUser);return ((Number)gyms.saveGym(null,gym(fee)).get("id")).longValue();
     }
+    /** 사업자등록증이 올라온 상태를 DB에 바로 만듭니다(파일 업로드 자체는 GymLicenseTests 에서 확인). */
+    void license(long op){db.insert("INSERT INTO gym_operator_documents(operator_id,original_name,stored_name,content_type,size_bytes,uploaded_by) VALUES(?,?,?,?,?,?)",op,"license.png","test-"+op+".png","image/png",10,operatorUser);}
     Map<String,Object> rental(int courts){return Map.of("date",LocalDate.now(clock).plusDays(3).toString(),"start_hour",19,"hours",2,"courts",courts);}
     long notifications(long user,String type){return Db.id(db.one("SELECT COUNT(*) n FROM notifications WHERE user_id=? AND type=?",user,type),"n");}
 
@@ -49,7 +51,8 @@ class GymRentalTests {
         assertEquals(1,notifications(admin,"GYM_OPERATOR_APPLIED"));
         assertEquals(403,status(()->gyms.applications()));                    // 일반 회원은 승인 목록 접근 불가
         login(admin);long op=Db.id(db.one("SELECT id FROM gym_operators WHERE user_id=?",operatorUser),"id");
-        gyms.review(op,Map.of("decision","APPROVE","reason",""));
+        assertEquals(400,status(()->gyms.review(op,Map.of("decision","APPROVE","reason",""))));   // 사업자등록증 없이 승인 불가
+        license(op);gyms.review(op,Map.of("decision","APPROVE","reason",""));
         assertEquals(1,notifications(operatorUser,"GYM_OPERATOR_APPROVED"));
         login(operatorUser);long id=((Number)gyms.saveGym(null,gym(20000)).get("id")).longValue();
         assertEquals(1,gyms.list(null,"BADMINTON").size());

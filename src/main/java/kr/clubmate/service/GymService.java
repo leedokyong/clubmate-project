@@ -66,6 +66,7 @@ public class GymService {
     public Map<String,Object> operatorHome(){
         Actor me=access.current();var app=db.maybe("SELECT * FROM gym_operators WHERE user_id=?",me.id());
         var result=new LinkedHashMap<String,Object>();result.put("application",app);
+        result.put("license",app==null?null:db.maybe("SELECT id,original_name,content_type,size_bytes,created_at FROM gym_operator_documents WHERE operator_id=?",Db.id(app,"id")));
         if(app!=null&&"APPROVED".equals(Db.str(app,"status"))){
             result.put("gyms",db.all("SELECT * FROM gyms WHERE operator_id=? ORDER BY id",Db.id(app,"id")));
             result.put("rentals",db.all("SELECT r.*,g.name gym_name,u.name user_name,u.email user_email FROM gym_rentals r JOIN gyms g ON g.id=r.gym_id JOIN app_users u ON u.id=r.user_id WHERE g.operator_id=? ORDER BY CASE r.status WHEN 'REQUESTED' THEN 0 ELSE 1 END,r.starts_at DESC LIMIT 300",Db.id(app,"id")));
@@ -199,7 +200,7 @@ public class GymService {
     private Actor admin(){Actor a=access.current();forbidden(a.platformAdmin(),"전체 관리자만 이용할 수 있습니다.");return a;}
     public List<Map<String,Object>> applications(){
         admin();
-        return db.all("SELECT o.*,u.name user_name,u.email user_email,(SELECT COUNT(*) FROM gyms g WHERE g.operator_id=o.id) gym_count FROM gym_operators o JOIN app_users u ON u.id=o.user_id ORDER BY CASE o.status WHEN 'PENDING' THEN 0 ELSE 1 END,o.updated_at DESC LIMIT 300");
+        return db.all("SELECT o.*,u.name user_name,u.email user_email,(SELECT COUNT(*) FROM gyms g WHERE g.operator_id=o.id) gym_count,d.original_name license_name,d.size_bytes license_size FROM gym_operators o JOIN app_users u ON u.id=o.user_id LEFT JOIN gym_operator_documents d ON d.operator_id=o.id ORDER BY CASE o.status WHEN 'PENDING' THEN 0 ELSE 1 END,o.updated_at DESC LIMIT 300");
     }
     @Transactional(isolation=Isolation.READ_COMMITTED)
     public Map<String,Object> review(long operatorId,Map<String,Object> body){
@@ -207,6 +208,8 @@ public class GymService {
         var op=db.maybe("SELECT * FROM gym_operators WHERE id=? FOR UPDATE",operatorId);require(op!=null,"신청을 찾을 수 없습니다.");
         String status=Db.str(op,"status"),next=switch(decision){case "APPROVE"->"APPROVED";case "REJECT"->"REJECTED";default->"SUSPENDED";};
         if("APPROVE".equals(decision))require(!"APPROVED".equals(status),"이미 승인된 운영자입니다.");
+        // 처음 승인할 때는 사업자등록증을 눈으로 확인한 뒤에만 승인할 수 있습니다.
+        if("APPROVE".equals(decision)&&"PENDING".equals(status))require(db.maybe("SELECT id FROM gym_operator_documents WHERE operator_id=?",operatorId)!=null,"사업자등록증이 아직 올라오지 않았어요. 서류를 확인한 뒤 승인해 주세요.");
         if("REJECT".equals(decision)){require("PENDING".equals(status),"검토 대기 중인 신청만 거절할 수 있습니다.");require(!reason.isBlank(),"거절 사유를 적어 주세요.");}
         if("SUSPEND".equals(decision)){require("APPROVED".equals(status),"승인된 운영자만 정지할 수 있습니다.");require(!reason.isBlank(),"정지 사유를 적어 주세요.");}
         db.update("UPDATE gym_operators SET status=?,review_reason=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE id=?",next,reason,a.id(),now(),now(),operatorId);

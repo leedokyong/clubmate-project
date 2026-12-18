@@ -7,6 +7,7 @@ import kr.clubmate.common.*;
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
+//중복확인
 @RestController
 @RequestMapping("/api")
 public class AvailabilityController {
